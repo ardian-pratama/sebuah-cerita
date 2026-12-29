@@ -1,0 +1,5029 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Cerita tentang Bagaimana Semuanya Terjadi</title>
+  <meta name="description" content="Satu cerita pribadi dalam bentuk garis waktu benang merah.">
+
+  <!-- Tipografi sesuai KONSEP.md: Young Serif, Nunito Sans, Caveat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,300;6..12,400;6..12,600;6..12,700&family=Young+Serif&display=swap" rel="stylesheet">
+
+  <style>
+    /* =====================================================================
+       VARIABEL DESAIN & PALET LANGIT (KONSEP.md)
+       ===================================================================== */
+    :root {
+      --sky-pagi-bg: #DCE8F5;
+      --sky-pagi-text: #1C2340;
+      --sky-senja-bg: #F6D5DC;
+      --sky-senja-text: #1C2340;
+      --sky-petang-bg: #3B2F63;
+      --sky-petang-text: #F8F5FF;
+      --sky-malam-bg: #141A35;
+      --sky-malam-text: #F8F5FF;
+
+      --thread-red: #E5383B;
+      --thread-red-deep: #B91C22;
+      --accent-gold: #FFC857;
+      --accent-pink: #FF8FAB;
+      --declined-bg: #56657A;
+      --declined-soft: #AAB6C8;
+
+      /* Nilai aktif yang diinterpolasi GSAP mengikuti posisi gulir */
+      --bg-color: var(--sky-pagi-bg);
+      --ink-color: var(--sky-pagi-text);
+      --ink-soft: rgba(28, 35, 64, 0.78);
+      --surface-tint: rgba(255, 255, 255, 0.56);
+      --border-soft: rgba(28, 35, 64, 0.14);
+      --node-halo: rgba(229, 56, 59, 0.28);
+      --sprocket-color: #DCE8F5;
+
+      /* Tipografi */
+      --font-display: "Young Serif", Georgia, serif;
+      --font-body: "Nunito Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-hand: "Caveat", cursive;
+
+      /* Dimensi responsif */
+      --radius-sm: 6px;
+      --radius-md: 14px;
+      --radius-lg: 22px;
+      --rail-w-mobile: 30px;
+      --rail-w-desktop: 60px;
+      --max-container: 1080px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      margin: 0;
+      padding: 0;
+      overflow-x: clip;
+      background-color: var(--sky-pagi-bg);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100svh;
+      overflow-x: clip;
+      font-family: var(--font-body);
+      color: var(--ink-color);
+      background-color: var(--bg-color);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body.gate-locked {
+      overflow: hidden;
+      height: 100svh;
+      touch-action: none;
+    }
+
+    body.dialog-open {
+      overflow: hidden;
+    }
+
+    body.scene-active {
+      overflow: hidden;
+      height: 100svh;
+    }
+
+    /* Fokus aksesibilitas yang jelas */
+    :focus-visible {
+      outline: 3px solid var(--accent-gold);
+      outline-offset: 3px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* =====================================================================
+       LAPISAN LANGIT DINAMIS (pagi -> senja -> petang -> malam)
+       ===================================================================== */
+    #sky-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-color: var(--bg-color);
+      transition: filter 0.8s ease;
+    }
+
+    #sky-layer::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 55% at 18% 12%, rgba(255, 255, 255, 0.30), transparent 65%),
+        radial-gradient(ellipse 70% 50% at 86% 24%, rgba(255, 240, 224, 0.20), transparent 60%),
+        radial-gradient(ellipse 90% 60% at 50% 100%, rgba(16, 20, 48, 0.14), transparent 70%);
+      pointer-events: none;
+    }
+
+    #sky-layer::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+      background-size: 28px 28px;
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    /* Lapisan latar & suasana in-place (tanpa berpindah halaman) */
+    .mood-bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0;
+      will-change: opacity;
+    }
+
+    #mood-bg-accepted {
+      background:
+        radial-gradient(circle at 50% 62%, rgba(255, 245, 204, 0.92) 0%, rgba(255, 212, 112, 0.72) 34%, rgba(255, 160, 186, 0.86) 72%, #FF8FAB 100%);
+    }
+
+    #mood-sunburst {
+      position: fixed;
+      left: 50%;
+      top: 55%;
+      width: max(180vw, 180vh);
+      height: max(180vw, 180vh);
+      transform: translate(-50%, -50%);
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 255, 255, 0.24) 0deg 9deg,
+        transparent 9deg 24deg
+      );
+      mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.22) 56%, transparent 72%);
+      -webkit-mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.22) 56%, transparent 72%);
+      will-change: transform, opacity;
+    }
+
+    #mood-bg-declined {
+      background: linear-gradient(170deg, #435266 0%, #56657A 52%, #3A4759 100%);
+    }
+
+    /* Penyesuaian warna teks & aksen di seluruh halaman saat mood aktif */
+    body.is-accepted-mode {
+      --ink-color: #2B1B36;
+      --ink-soft: rgba(43, 27, 54, 0.84);
+      --surface-tint: rgba(255, 253, 249, 0.76);
+      --border-soft: rgba(185, 28, 34, 0.16);
+      --sprocket-color: #FFE4EA;
+    }
+
+    body.is-accepted-mode .collage-stage {
+      background: rgba(255, 253, 249, 0.34);
+      border-color: rgba(185, 28, 34, 0.22);
+    }
+
+    body.is-accepted-mode .collage-tidy-btn {
+      background: rgba(255, 253, 249, 0.82);
+      color: #2B1B36;
+      border-color: rgba(185, 28, 34, 0.24);
+    }
+
+    body.is-accepted-mode .collage-tidy-btn:hover {
+      background: #FFFFFF;
+    }
+
+    body.is-declined-mode {
+      --ink-color: #EEF2F8;
+      --ink-soft: rgba(232, 238, 248, 0.84);
+      --surface-tint: rgba(255, 255, 255, 0.12);
+      --border-soft: rgba(238, 242, 248, 0.22);
+      --sprocket-color: #4B5B70;
+    }
+
+    body.is-declined-filter .moment-img,
+    body.is-declined-filter .collage-img {
+      filter: grayscale(100%) contrast(0.92) brightness(0.96);
+      transition: filter 1.2s ease;
+    }
+
+    /* =====================================================================
+       TOMBOL MUSIK OPSIONAL (tersembunyi bila musik.mp3 tidak ada)
+       ===================================================================== */
+    .audio-toggle {
+      position: fixed;
+      top: calc(14px + var(--safe-top));
+      right: 14px;
+      z-index: 90;
+      display: none;
+      align-items: center;
+      gap: 0.42rem;
+      min-height: 40px;
+      padding: 0 0.88rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      background: rgba(20, 26, 53, 0.72);
+      color: #F8F5FF;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 8px 20px rgba(8, 12, 30, 0.24);
+      transition: background-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .audio-toggle.is-available {
+      display: inline-flex;
+    }
+
+    .audio-toggle:hover {
+      background: rgba(20, 26, 53, 0.9);
+    }
+
+    .audio-toggle:active {
+      transform: scale(0.96);
+    }
+
+    .audio-toggle svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       1. GERBANG AMPLOP (#envelope-gate)
+       ===================================================================== */
+    #envelope-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(1.5rem + var(--safe-top)) 1.25rem calc(1.5rem + var(--safe-bottom));
+      background:
+        radial-gradient(ellipse 85% 60% at 22% 16%, rgba(255, 255, 255, 0.72), transparent 62%),
+        radial-gradient(ellipse 75% 55% at 80% 84%, rgba(246, 213, 220, 0.56), transparent 64%),
+        #DCE8F5;
+      overflow: hidden;
+    }
+
+    #envelope-gate.is-hidden {
+      display: none;
+    }
+
+    .gate-ambient {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.22;
+    }
+
+    .gate-thread-accent {
+      width: 100%;
+      height: 100%;
+    }
+
+    .gate-stage {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(1.1rem, 3svh, 1.75rem);
+      text-align: center;
+    }
+
+    .gate-to-caption {
+      font-family: var(--font-hand);
+      font-size: clamp(1.65rem, 5.2vw, 2.25rem);
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--sky-pagi-text);
+      margin: 0;
+    }
+
+    .envelope-float-unit {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    .envelope-float {
+      position: relative;
+      width: min(86vw, 356px);
+      will-change: transform;
+    }
+
+    .envelope-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1.52 / 1;
+      perspective: 1100px;
+    }
+
+    .envelope-back {
+      position: absolute;
+      inset: 0;
+      border-radius: 6px 6px 12px 12px;
+      background: linear-gradient(170deg, #EEDFC8 0%, #E1CCB1 100%);
+      box-shadow: 0 2px 6px rgba(28, 35, 64, 0.14);
+      z-index: 1;
+    }
+
+    .envelope-letter {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      bottom: 6%;
+      height: 84%;
+      padding: clamp(0.75rem, 2.6vw, 1.15rem) clamp(0.85rem, 3vw, 1.25rem);
+      border-radius: 6px;
+      background: #FFFDF9;
+      color: #1C2340;
+      border: 1px solid rgba(28, 35, 64, 0.08);
+      box-shadow: 0 10px 26px rgba(28, 35, 64, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 0.28rem;
+      z-index: 2;
+      will-change: transform;
+    }
+
+    .letter-thread-line {
+      width: 56px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .letter-salutation {
+      font-family: var(--font-hand);
+      font-size: clamp(1.18rem, 3.6vw, 1.48rem);
+      font-weight: 700;
+      color: #B91C22;
+      margin: 0;
+      line-height: 1.1;
+    }
+
+    .letter-excerpt {
+      font-size: clamp(0.66rem, 1.9vw, 0.78rem);
+      line-height: 1.42;
+      color: rgba(28, 35, 64, 0.78);
+      margin: 0;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .envelope-front {
+      position: absolute;
+      inset: 0;
+      border-radius: 6px 6px 12px 12px;
+      overflow: hidden;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .env-fold-left,
+    .env-fold-right,
+    .env-fold-bottom {
+      position: absolute;
+      inset: 0;
+    }
+
+    .env-fold-left {
+      background: linear-gradient(115deg, #F6ECDC 0%, #EAD9C2 100%);
+      clip-path: polygon(0 0, 53% 54%, 0 100%);
+    }
+
+    .env-fold-right {
+      background: linear-gradient(245deg, #F3E6D3 0%, #E6D3B9 100%);
+      clip-path: polygon(100% 0, 47% 54%, 100% 100%);
+    }
+
+    .env-fold-bottom {
+      background: linear-gradient(180deg, #F9F2E7 0%, #EEE0CC 100%);
+      clip-path: polygon(0 100%, 50% 47%, 100% 100%);
+      filter: drop-shadow(0 -2px 4px rgba(28, 35, 64, 0.08));
+    }
+
+    .envelope-address-front {
+      position: absolute;
+      bottom: 12%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 4;
+      pointer-events: none;
+      padding: 0.16rem 0.65rem;
+      border-radius: 999px;
+      background: rgba(255, 253, 249, 0.62);
+      font-family: var(--font-hand);
+      font-size: clamp(0.95rem, 2.8vw, 1.15rem);
+      font-weight: 700;
+      color: #463A32;
+      white-space: nowrap;
+    }
+
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 58%;
+      transform-origin: top center;
+      transform-style: preserve-3d;
+      z-index: 5;
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .flap-face {
+      position: absolute;
+      inset: 0;
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 6px 6px 0 0;
+    }
+
+    .flap-front {
+      background: linear-gradient(180deg, #FAF3E8 0%, #ECDAC2 100%);
+      filter: drop-shadow(0 4px 8px rgba(28, 35, 64, 0.12));
+    }
+
+    .flap-back {
+      background: linear-gradient(0deg, #E8D4BA 0%, #DFC6A6 100%);
+      transform: rotateX(180deg);
+    }
+
+    .wax-seal {
+      position: absolute;
+      top: 54%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 6;
+      width: clamp(54px, 14vw, 66px);
+      height: clamp(54px, 14vw, 66px);
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      filter: drop-shadow(0 8px 14px rgba(158, 27, 32, 0.34));
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+
+    .wax-seal:hover {
+      transform: translate(-50%, -50%) scale(1.06);
+      filter: drop-shadow(0 10px 18px rgba(158, 27, 32, 0.42));
+    }
+
+    .wax-seal:active {
+      transform: translate(-50%, -50%) scale(0.95);
+    }
+
+    .wax-seal svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .envelope-shadow {
+      width: min(68vw, 270px);
+      height: 18px;
+      margin-top: 18px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(28, 35, 64, 0.24) 0%, transparent 72%);
+      will-change: transform, opacity;
+    }
+
+    .gate-open-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      min-height: 50px;
+      padding: 0.78rem 1.75rem;
+      border: 0;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #E5383B 0%, #C82529 100%);
+      color: #FFFFFF;
+      font-size: clamp(0.94rem, 2.5vw, 1.02rem);
+      font-weight: 700;
+      letter-spacing: 0.015em;
+      box-shadow: 0 12px 26px rgba(229, 56, 59, 0.30);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .gate-open-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 15px 30px rgba(229, 56, 59, 0.38);
+    }
+
+    .gate-open-btn:active {
+      transform: translateY(0);
+    }
+
+    .gate-open-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* =====================================================================
+       KONTEN UTAMA & BENANG SVG DINAMIS
+       ===================================================================== */
+    #experience-root {
+      position: relative;
+      z-index: 2;
+      min-height: 100svh;
+    }
+
+    #experience-root.is-masked {
+      clip-path: circle(0% at 50% 50%);
+    }
+
+    #story-flow {
+      position: relative;
+      width: 100%;
+    }
+
+    #thread-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    #thread-guide-path {
+      fill: none;
+      stroke: rgba(229, 56, 59, 0.20);
+      stroke-width: 2;
+      stroke-dasharray: 5 9;
+      stroke-linecap: round;
+    }
+
+    #thread-soft-glow {
+      fill: none;
+      stroke: rgba(229, 56, 59, 0.22);
+      stroke-width: 8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    #thread-active-path {
+      fill: none;
+      stroke: var(--thread-red);
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke 0.8s ease;
+    }
+
+    body.is-declined-mode #thread-active-path {
+      stroke: #CBD5E1;
+    }
+
+    body.is-declined-mode #thread-soft-glow {
+      stroke: rgba(203, 213, 225, 0.24);
+    }
+
+    /* =====================================================================
+       2. JUDUL / HERO (#hero)
+       ===================================================================== */
+    #hero {
+      position: relative;
+      z-index: 4;
+      min-height: min(92svh, 760px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: calc(4.25rem + var(--safe-top)) clamp(1.25rem, 5vw, 2.5rem) 3rem;
+    }
+
+    .hero-inner {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.05rem;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.36rem 0.92rem;
+      border-radius: 999px;
+      background: var(--surface-tint);
+      border: 1px solid var(--border-soft);
+      font-size: clamp(0.75rem, 2vw, 0.84rem);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--ink-color);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .hero-eyebrow-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--thread-red);
+      box-shadow: 0 0 0 4px rgba(229, 56, 59, 0.2);
+      flex-shrink: 0;
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: clamp(2rem, 6.2vw, 3.8rem);
+      line-height: 1.12;
+      letter-spacing: -0.015em;
+      color: var(--ink-color);
+      margin: 0;
+      text-wrap: balance;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(0.98rem, 2.5vw, 1.15rem);
+      line-height: 1.68;
+      color: var(--ink-soft);
+      max-width: 50ch;
+      margin: 0;
+    }
+
+    .scroll-invitation {
+      margin-top: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .thread-anchor {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 0.2rem;
+    }
+
+    .thread-anchor-halo {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: rgba(229, 56, 59, 0.26);
+      animation: anchorPulse 2.4s ease-in-out infinite;
+    }
+
+    .thread-anchor-dot {
+      position: relative;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--thread-red);
+      border: 2.5px solid #FFFDF9;
+      box-shadow: 0 2px 8px rgba(229, 56, 59, 0.4);
+    }
+
+    @keyframes anchorPulse {
+      0%, 100% { transform: scale(0.9); opacity: 0.72; }
+      50% { transform: scale(1.65); opacity: 0; }
+    }
+
+    .scroll-chevron {
+      width: 18px;
+      height: 18px;
+      color: var(--ink-soft);
+      animation: chevronBob 2s ease-in-out infinite;
+    }
+
+    @keyframes chevronBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(5px); }
+    }
+
+    /* =====================================================================
+       3. GARIS WAKTU (#timeline-section) — max jarak 4rem (KONSEP.md)
+       Mobile first: 1 kolom, benang di kiri. Desktop: selang-seling.
+       ===================================================================== */
+    #timeline-section {
+      position: relative;
+      z-index: 4;
+      width: 100%;
+      max-width: var(--max-container);
+      margin: 0 auto;
+      padding: 1.5rem clamp(0.9rem, 3.5vw, 2rem) 2.5rem;
+    }
+
+    .timeline-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(2.5rem, 6vw, 3.75rem);
+    }
+
+    .timeline-item {
+      position: relative;
+      display: grid;
+      grid-template-columns: var(--rail-w-mobile) minmax(0, 1fr);
+      column-gap: clamp(0.75rem, 3vw, 1.3rem);
+      align-items: start;
+    }
+
+    .node-col {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      justify-content: center;
+      padding-top: 1.35rem;
+    }
+
+    .moment-node {
+      position: relative;
+      width: 22px;
+      height: 22px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .node-pulse {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: rgba(229, 56, 59, 0.36);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .node-dot {
+      position: relative;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--thread-red);
+      border: 2.5px solid #FFFDF9;
+      box-shadow: 0 2px 10px rgba(229, 56, 59, 0.38);
+    }
+
+    body.is-declined-mode .node-dot {
+      background: #CBD5E1;
+      border-color: #3E4C5E;
+    }
+
+    .moment-body {
+      display: flex;
+      flex-direction: column;
+      gap: 1.05rem;
+      min-width: 0;
+    }
+
+    .moment-frame-slot {
+      width: 100%;
+      max-width: 390px;
+    }
+
+    .moment-frame-slot.frame-slot-wide {
+      max-width: 470px;
+    }
+
+    .moment-frame-slot.frame-slot-besar {
+      max-width: 450px;
+    }
+
+    .moment-copy {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.48rem;
+      text-align: left;
+      min-width: 0;
+    }
+
+    .moment-date-badge {
+      display: inline-block;
+      padding: 0.24rem 0.72rem;
+      border-radius: 999px;
+      background: var(--surface-tint);
+      border: 1px solid var(--border-soft);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-color);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .moment-title {
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: clamp(1.28rem, 3.3vw, 1.78rem);
+      line-height: 1.24;
+      color: var(--ink-color);
+      margin: 0;
+    }
+
+    .moment-story {
+      font-size: clamp(0.92rem, 2.3vw, 1rem);
+      line-height: 1.68;
+      color: var(--ink-soft);
+      margin: 0;
+      max-width: 52ch;
+    }
+
+    /* Tata letak Desktop (>= 861px): selang-seling kiri-kanan dengan benang di tengah */
+    @media (min-width: 861px) {
+      .timeline-item {
+        grid-template-columns: minmax(0, 1fr) var(--rail-w-desktop) minmax(0, 1fr);
+        column-gap: 1.75rem;
+        align-items: center;
+      }
+
+      .node-col {
+        grid-column: 2;
+        grid-row: 1;
+        padding-top: 0;
+      }
+
+      .moment-body {
+        display: contents;
+      }
+
+      .timeline-item.side-left .moment-frame-slot {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: end;
+      }
+
+      .timeline-item.side-left .moment-copy {
+        grid-column: 3;
+        grid-row: 1;
+        justify-self: start;
+        align-items: flex-start;
+        text-align: left;
+      }
+
+      .timeline-item.side-right .moment-frame-slot {
+        grid-column: 3;
+        grid-row: 1;
+        justify-self: start;
+      }
+
+      .timeline-item.side-right .moment-copy {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: end;
+        align-items: flex-end;
+        text-align: right;
+      }
+    }
+
+    /* =====================================================================
+       MEDIA FOTO, PARALLAX, FALLBACK GRADASI & TOMBOL PERBESAR
+       ===================================================================== */
+    .photo-trigger {
+      display: block;
+      width: 100%;
+      padding: 0;
+      margin: 0;
+      border: 0;
+      background: transparent;
+      text-align: inherit;
+      cursor: pointer;
+    }
+
+    .photo-viewport {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      overflow: hidden;
+      background: #D9E1EC;
+      border-radius: 3px;
+    }
+
+    .photo-viewport.ratio-portrait {
+      aspect-ratio: 3 / 4;
+    }
+
+    .parallax-media {
+      position: absolute;
+      inset: -10% 0;
+      will-change: transform;
+    }
+
+    .moment-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 1.2s ease;
+    }
+
+    .photo-trigger:hover .moment-img {
+      transform: scale(1.04);
+    }
+
+    .photo-fallback {
+      display: none;
+      position: absolute;
+      inset: 0;
+      padding: 0.75rem;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.32rem;
+      text-align: center;
+      color: #FFFFFF;
+    }
+
+    .photo-viewport.is-fallback .parallax-media,
+    .photo-viewport.is-fallback img {
+      display: none;
+    }
+
+    .photo-viewport.is-fallback .photo-fallback {
+      display: flex;
+    }
+
+    .fallback-grad-0 { background: linear-gradient(145deg, #E88D96 0%, #7C92B8 100%); }
+    .fallback-grad-1 { background: linear-gradient(145deg, #6E7EA8 0%, #C59AA9 100%); }
+    .fallback-grad-2 { background: linear-gradient(145deg, #E0A88A 0%, #6D7FA6 100%); }
+    .fallback-grad-3 { background: linear-gradient(145deg, #625C8F 0%, #CE8EA2 100%); }
+    .fallback-grad-4 { background: linear-gradient(145deg, #4B4376 0%, #C97A88 100%); }
+
+    .fallback-ring {
+      display: grid;
+      place-items: center;
+      min-width: 44px;
+      height: 44px;
+      padding: 0 0.6rem;
+      border-radius: 999px;
+      border: 1.8px solid rgba(255, 255, 255, 0.8);
+      background: rgba(255, 255, 255, 0.16);
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      letter-spacing: 0.04em;
+    }
+
+    .fallback-path {
+      font-size: 0.72rem;
+      font-weight: 700;
+      opacity: 0.92;
+      word-break: break-word;
+    }
+
+    .fallback-hint {
+      font-size: 0.66rem;
+      opacity: 0.82;
+      max-width: 24ch;
+      line-height: 1.25;
+    }
+
+    .photo-viewport.is-compact-tile .fallback-ring {
+      min-width: 34px;
+      height: 34px;
+      font-size: 0.9rem;
+    }
+
+    .photo-viewport.is-compact-tile .fallback-path {
+      font-size: 0.62rem;
+    }
+
+    .photo-viewport.is-compact-tile .fallback-hint {
+      display: none;
+    }
+
+    .zoom-hint-chip {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: rgba(20, 26, 53, 0.56);
+      color: #FFFFFF;
+      opacity: 0.72;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+    }
+
+    .photo-trigger:hover .zoom-hint-chip {
+      opacity: 1;
+      transform: scale(1.06);
+    }
+
+    .zoom-hint-chip svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    /* Keterangan tulisan tangan di semua bingkai */
+    .frame-caption {
+      font-family: var(--font-hand);
+      font-size: clamp(1.08rem, 2.8vw, 1.32rem);
+      font-weight: 600;
+      line-height: 1.22;
+      color: #2E344C;
+      margin: 0.7rem 0 0;
+      text-align: center;
+    }
+
+    /* =====================================================================
+       BINGKAI FOTO KHAS (polaroid, film, jendela, perangko, oval + variasi)
+       ===================================================================== */
+    /* Polaroid dasar, lembut, dan besar */
+    .frame-polaroid-wrap {
+      display: inline-block;
+      width: 100%;
+    }
+
+    .frame-polaroid {
+      position: relative;
+      background: #FFFDF9;
+      padding: 12px 12px 16px;
+      border-radius: 4px;
+      box-shadow: 0 14px 30px rgba(20, 26, 53, 0.16);
+      transform: rotate(-1.6deg);
+    }
+
+    .timeline-item.side-right .frame-polaroid {
+      transform: rotate(1.6deg);
+    }
+
+    .frame-polaroid-lembut .frame-polaroid {
+      background: linear-gradient(180deg, #FFFDFB 0%, #FBF3F5 100%);
+      border: 1px solid rgba(229, 178, 190, 0.45);
+      box-shadow: 0 16px 34px rgba(130, 82, 102, 0.16);
+    }
+
+    .frame-polaroid-besar .frame-polaroid {
+      padding: 15px 15px 22px;
+      border: 1px solid rgba(255, 200, 87, 0.45);
+      box-shadow: 0 22px 46px rgba(12, 16, 40, 0.30);
+      transform: rotate(-0.8deg);
+    }
+
+    .polaroid-tape {
+      position: absolute;
+      top: -11px;
+      left: 50%;
+      width: 78px;
+      height: 22px;
+      transform: translateX(-50%) rotate(-3deg);
+      background: rgba(255, 240, 204, 0.78);
+      border-left: 1px dashed rgba(180, 152, 92, 0.35);
+      border-right: 1px dashed rgba(180, 152, 92, 0.35);
+      box-shadow: 0 2px 6px rgba(20, 26, 53, 0.12);
+      z-index: 3;
+      transform-origin: center center;
+    }
+
+    .polaroid-closing-tag {
+      display: inline-block;
+      margin-top: 0.65rem;
+      padding: 0.16rem 0.62rem;
+      border-radius: 999px;
+      background: #FFF1F2;
+      border: 1px solid rgba(229, 56, 59, 0.24);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #B91C22;
+    }
+
+    .frame-polaroid-besar .frame-polaroid {
+      text-align: center;
+    }
+
+    /* 17 Agustus Merah Putih Trio */
+    .frame-merdeka {
+      position: relative;
+      background: #FFFDFC;
+      padding: 12px 12px 15px;
+      border-radius: 10px;
+      border: 1px solid rgba(229, 56, 59, 0.24);
+      box-shadow: 0 16px 32px rgba(28, 35, 64, 0.14);
+      overflow: hidden;
+    }
+
+    .merdeka-accent-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+      background: linear-gradient(90deg, #E5383B 0%, #E5383B 50%, #F1F5F9 50%, #F1F5F9 100%);
+      border-bottom: 1px solid rgba(28, 35, 64, 0.08);
+      transform-origin: left center;
+    }
+
+    .merdeka-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 4px 0 9px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: #B91C22;
+    }
+
+    .merdeka-flag-chip {
+      width: 24px;
+      height: 14px;
+      border-radius: 2px;
+      background: linear-gradient(180deg, #E5383B 0%, #E5383B 50%, #FFFFFF 50%, #FFFFFF 100%);
+      border: 1px solid rgba(28, 35, 64, 0.16);
+      flex-shrink: 0;
+    }
+
+    .merdeka-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .merdeka-photo-card {
+      background: #FFFFFF;
+      padding: 4px;
+      border-radius: 4px;
+      border: 1px solid rgba(229, 56, 59, 0.18);
+      box-shadow: 0 4px 12px rgba(28, 35, 64, 0.08);
+    }
+
+    .merdeka-photo-card.is-landscape {
+      grid-column: 1 / -1;
+    }
+
+    /* Trio Portrait */
+    .frame-portrait-trio {
+      background: #FFFDF9;
+      padding: 12px 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(28, 35, 64, 0.1);
+      box-shadow: 0 14px 28px rgba(20, 26, 53, 0.14);
+    }
+
+    .portrait-trio-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+      align-items: end;
+    }
+
+    .portrait-trio-card {
+      background: #FFFFFF;
+      padding: 4px;
+      border-radius: 4px;
+      box-shadow: 0 6px 14px rgba(20, 26, 53, 0.1);
+    }
+
+    .portrait-trio-card:nth-child(2) {
+      transform: translateY(-6px);
+    }
+
+    .portrait-trio-caption-box {
+      margin-top: 4px;
+    }
+
+    /* Kolase Dokumenter 4 Foto */
+    .frame-doc {
+      background: #F7F4EE;
+      padding: 12px 12px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(28, 35, 64, 0.16);
+      box-shadow: 0 16px 34px rgba(16, 20, 44, 0.22);
+    }
+
+    .doc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: #464B63;
+      border-bottom: 1px dashed rgba(28, 35, 64, 0.2);
+      padding-bottom: 5px;
+    }
+
+    .doc-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .doc-tile {
+      position: relative;
+      background: #FFFFFF;
+      padding: 4px;
+      border-radius: 3px;
+      box-shadow: 0 3px 10px rgba(20, 26, 53, 0.1);
+    }
+
+    .doc-index-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      z-index: 2;
+      padding: 0.06rem 0.36rem;
+      border-radius: 3px;
+      background: rgba(20, 26, 53, 0.72);
+      color: #FFFFFF;
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      pointer-events: none;
+    }
+
+    /* Film 35mm */
+    .frame-film {
+      background: #1B1D24;
+      padding: 10px 8px 13px;
+      border-radius: 6px;
+      box-shadow: 0 16px 34px rgba(12, 16, 36, 0.28);
+      color: #F2F4F8;
+    }
+
+    .film-track {
+      display: grid;
+      grid-template-columns: 14px minmax(0, 1fr) 14px;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .film-sprockets {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      height: 100%;
+      padding: 6px 0;
+      gap: 8px;
+    }
+
+    .film-hole {
+      width: 9px;
+      height: 12px;
+      border-radius: 2px;
+      background: var(--sprocket-color);
+      opacity: 0.9;
+      transition: background-color 0.6s ease;
+    }
+
+    .film-frame-inner {
+      border-radius: 2px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .film-meta-strip {
+      display: flex;
+      justify-content: space-between;
+      margin: 7px 14px 0;
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: rgba(255, 200, 87, 0.88);
+    }
+
+    .frame-film .frame-caption {
+      color: #E8ECF5;
+      margin-top: 0.5rem;
+    }
+
+    /* Jendela melengkung ganda */
+    .frame-jendela {
+      background: #FFFDF9;
+      padding: 10px 10px 12px;
+      border-radius: 999px 999px 10px 10px;
+      border: 2px solid #D7CFC1;
+      box-shadow: 0 16px 32px rgba(20, 26, 53, 0.18);
+    }
+
+    .jendela-inner-arch {
+      position: relative;
+      padding: 5px;
+      border-radius: 999px 999px 6px 6px;
+      border: 1.5px solid #C8BEB0;
+      overflow: hidden;
+    }
+
+    .jendela-inner-arch .photo-viewport {
+      border-radius: 999px 999px 4px 4px;
+    }
+
+    .jendela-mullion-v,
+    .jendela-mullion-h {
+      position: absolute;
+      background: rgba(255, 253, 249, 0.58);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .jendela-mullion-v {
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 3px;
+      transform: translateX(-50%);
+    }
+
+    .jendela-mullion-h {
+      left: 0;
+      right: 0;
+      top: 56%;
+      height: 3px;
+    }
+
+    .jendela-sill {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 2px solid #D7CFC1;
+    }
+
+    /* Perangko bergerigi + cap pos */
+    .frame-perangko {
+      position: relative;
+      padding: 10px;
+      background:
+        radial-gradient(circle at 0 6px, transparent 4px, #FFFDF9 4.5px) 0 0 / 12px 12px,
+        #FFFDF9;
+      border: 2px dashed rgba(28, 35, 64, 0.22);
+      box-shadow: 0 14px 28px rgba(20, 26, 53, 0.16);
+    }
+
+    .perangko-inner {
+      border: 1.5px solid rgba(165, 58, 52, 0.34);
+      padding: 8px 8px 12px;
+      background: #FFFDF9;
+    }
+
+    .perangko-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: #A53A34;
+      margin-bottom: 6px;
+    }
+
+    .perangko-postmark {
+      position: absolute;
+      top: -16px;
+      right: -14px;
+      width: 84px;
+      height: 84px;
+      z-index: 4;
+      transform: rotate(12deg);
+      pointer-events: none;
+    }
+
+    /* Oval dengan garis emas tipis */
+    .frame-oval-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    .frame-oval {
+      position: relative;
+      width: min(76vw, 290px);
+      aspect-ratio: 4 / 5;
+      padding: 10px;
+      border-radius: 50%;
+      background: rgba(255, 253, 249, 0.92);
+      box-shadow: 0 18px 36px rgba(16, 20, 48, 0.24);
+    }
+
+    .frame-oval .photo-viewport {
+      border-radius: 50%;
+      width: 100%;
+      height: 100%;
+      aspect-ratio: 4 / 5;
+    }
+
+    .oval-gold-svg {
+      position: absolute;
+      inset: 2px;
+      width: calc(100% - 4px);
+      height: calc(100% - 4px);
+      pointer-events: none;
+      z-index: 3;
+      overflow: visible;
+    }
+
+    .oval-caption-ribbon {
+      margin-top: -10px;
+      position: relative;
+      z-index: 4;
+      max-width: 92%;
+      padding: 0.22rem 1rem 0.34rem;
+      border-radius: 999px;
+      background: #FFFDF9;
+      border: 1px solid rgba(200, 155, 45, 0.5);
+      box-shadow: 0 8px 18px rgba(16, 20, 48, 0.16);
+    }
+
+    .oval-caption-ribbon .frame-caption {
+      margin: 0;
+    }
+
+    /* =====================================================================
+       4. JEDA / KOLASE (#collage-section)
+       ===================================================================== */
+    #collage-section {
+      position: relative;
+      z-index: 4;
+      max-width: var(--max-container);
+      margin: 0 auto;
+      padding: 2rem clamp(1rem, 4vw, 2rem) 3.5rem;
+      text-align: center;
+    }
+
+    .collage-anchor-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 1.25rem;
+      position: relative;
+      z-index: 5;
+    }
+
+    .collage-header {
+      margin-bottom: 1.25rem;
+    }
+
+    .collage-title {
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: clamp(1.45rem, 4vw, 2.2rem);
+      color: var(--ink-color);
+      margin: 0 0 0.35rem;
+      line-height: 1.2;
+    }
+
+    .collage-hint {
+      font-size: clamp(0.88rem, 2.2vw, 0.98rem);
+      color: var(--ink-soft);
+      margin: 0;
+    }
+
+    .collage-stage {
+      position: relative;
+      width: 100%;
+      min-height: 340px;
+      border-radius: var(--radius-lg);
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px dashed var(--border-soft);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      overflow: hidden;
+      touch-action: pan-y;
+    }
+
+    .collage-card {
+      position: absolute;
+      width: clamp(108px, 28vw, 158px);
+      padding: 7px 7px 11px;
+      border-radius: 5px;
+      background: #FFFDF9;
+      box-shadow: 0 12px 26px rgba(12, 16, 40, 0.24);
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: pan-y;
+      will-change: transform;
+    }
+
+    .collage-card:active {
+      cursor: grabbing;
+    }
+
+    .collage-card .photo-viewport {
+      aspect-ratio: 4 / 3;
+      border-radius: 2px;
+    }
+
+    .collage-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+
+    .collage-card-num {
+      margin-top: 5px;
+      font-family: var(--font-hand);
+      font-size: 0.95rem;
+      font-weight: 600;
+      line-height: 1.1;
+      color: #2E344C;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .collage-actions {
+      margin-top: 1.15rem;
+      display: flex;
+      justify-content: center;
+    }
+
+    .collage-tidy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-height: 44px;
+      padding: 0.58rem 1.25rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: var(--surface-tint);
+      color: var(--ink-color);
+      font-size: 0.88rem;
+      font-weight: 700;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: background-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .collage-tidy-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    /* =====================================================================
+       5. BAGIAN PERTANYAAN (#question-section) — Setinggi layar, format Card
+       Tanpa z-index di section agar #thread-svg (z-index: 2) terlihat mengalir
+       di atas langit malam namun di belakang .question-card (z-index: 4).
+       ===================================================================== */
+    #question-section {
+      position: relative;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: calc(3.25rem + var(--safe-top)) clamp(1rem, 4.5vw, 2.5rem) calc(3rem + var(--safe-bottom));
+      color: var(--sky-malam-text);
+      overflow: hidden;
+    }
+
+    /* Gradasi langit malam diletakkan di pseudo-element agar mudah memudar saat mood berubah */
+    #question-section::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(20, 26, 53, 0) 0%, rgba(20, 26, 53, 0.82) 18%, #141A35 42%, #0F142B 100%);
+      transition: opacity 0.9s ease;
+    }
+
+    body.is-accepted-mode #question-section::before,
+    body.is-declined-mode #question-section::before {
+      opacity: 0;
+    }
+
+    #starfield {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      transition: opacity 0.9s ease;
+    }
+
+    body.is-accepted-mode #starfield {
+      opacity: 0.25;
+    }
+
+    body.is-declined-mode #starfield {
+      opacity: 0.34;
+    }
+
+    .star {
+      position: absolute;
+      border-radius: 50%;
+      background: var(--star-color, #FFFFFF);
+      opacity: 0.4;
+      box-shadow: 0 0 6px var(--star-glow, rgba(255, 255, 255, 0.45));
+      animation: twinkle var(--tw-dur, 3.2s) ease-in-out var(--tw-delay, 0s) infinite;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: var(--tw-min, 0.2); transform: scale(0.8); }
+      50% { opacity: var(--tw-max, 0.98); transform: scale(1.25); }
+    }
+
+    .question-content {
+      position: relative;
+      z-index: 4;
+      width: 100%;
+      max-width: 600px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Medali simpul benang merah yang menempel rapi di puncak card */
+    #thread-end-node {
+      position: relative;
+      z-index: 6;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      margin-bottom: -23px;
+      background: linear-gradient(145deg, #222B56 0%, #151B38 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      box-shadow:
+        0 10px 24px rgba(6, 10, 26, 0.5),
+        0 0 0 6px rgba(229, 56, 59, 0.14);
+      transition: background 0.7s ease, border-color 0.7s ease, box-shadow 0.7s ease;
+    }
+
+    .end-node-glow {
+      position: absolute;
+      inset: -8px;
+      border-radius: 50%;
+      background: rgba(229, 56, 59, 0.34);
+      animation: anchorPulse 2.4s ease-in-out infinite;
+      transition: background-color 0.7s ease;
+    }
+
+    .end-node-heart {
+      position: relative;
+      width: 20px;
+      height: 20px;
+      color: var(--thread-red);
+      filter: drop-shadow(0 0 8px rgba(229, 56, 59, 0.55));
+      transition: color 0.7s ease, filter 0.7s ease;
+    }
+
+    body.is-accepted-mode #thread-end-node {
+      background: linear-gradient(145deg, #E5383B 0%, #C82529 100%);
+      border-color: rgba(255, 234, 179, 0.9);
+      box-shadow:
+        0 12px 28px rgba(229, 56, 59, 0.42),
+        0 0 0 7px rgba(255, 200, 87, 0.28);
+    }
+
+    body.is-accepted-mode .end-node-glow {
+      background: rgba(255, 200, 87, 0.52);
+    }
+
+    body.is-accepted-mode .end-node-heart {
+      color: #FFFDF9;
+      filter: drop-shadow(0 2px 6px rgba(130, 14, 24, 0.35));
+    }
+
+    body.is-declined-mode #thread-end-node {
+      background: linear-gradient(145deg, #4E5E74 0%, #3D4A5D 100%);
+      border-color: rgba(255, 224, 158, 0.58);
+      box-shadow:
+        0 10px 24px rgba(20, 28, 42, 0.42),
+        0 0 0 7px rgba(255, 209, 102, 0.14);
+    }
+
+    body.is-declined-mode .end-node-glow {
+      background: rgba(255, 209, 102, 0.36);
+    }
+
+    body.is-declined-mode .end-node-heart {
+      color: #FFE4A6;
+      filter: drop-shadow(0 0 10px rgba(255, 209, 102, 0.55));
+    }
+
+    /* Card utama tempat pertanyaan & kedua tombol berada */
+    .question-card {
+      position: relative;
+      width: 100%;
+      padding: clamp(2.45rem, 6svh, 3.25rem) clamp(1.35rem, 5vw, 2.75rem) clamp(1.85rem, 4.5svh, 2.55rem);
+      border-radius: clamp(22px, 5vw, 30px);
+      background: linear-gradient(160deg, rgba(28, 36, 72, 0.80) 0%, rgba(18, 24, 52, 0.90) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow:
+        0 28px 64px rgba(4, 8, 24, 0.54),
+        0 0 0 1px rgba(255, 200, 87, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow: hidden;
+      transition: background 0.8s ease, border-color 0.8s ease, box-shadow 0.8s ease;
+    }
+
+    /* Cahaya lembut di sudut dalam card */
+    .question-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 75% 42% at 50% 0%, rgba(229, 56, 59, 0.16), transparent 65%),
+        radial-gradient(circle at 85% 92%, rgba(255, 200, 87, 0.1), transparent 52%);
+      transition: opacity 0.8s ease;
+    }
+
+    /* Garis tipis hiasan di tepi atas card */
+    .question-card::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 16%;
+      right: 16%;
+      height: 2px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent 0%, rgba(255, 143, 171, 0.6) 35%, rgba(255, 200, 87, 0.85) 50%, rgba(255, 143, 171, 0.6) 65%, transparent 100%);
+      pointer-events: none;
+      opacity: 0.78;
+    }
+
+    .question-card > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    body.is-accepted-mode .question-card {
+      background: linear-gradient(160deg, rgba(255, 253, 250, 0.84) 0%, rgba(255, 240, 244, 0.82) 100%);
+      border-color: rgba(255, 200, 87, 0.72);
+      box-shadow:
+        0 26px 56px rgba(185, 28, 62, 0.22),
+        0 0 0 1px rgba(255, 255, 255, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    body.is-accepted-mode .question-card::before {
+      background:
+        radial-gradient(ellipse 80% 48% at 50% 0%, rgba(255, 200, 87, 0.26), transparent 68%),
+        radial-gradient(circle at 82% 88%, rgba(255, 143, 171, 0.24), transparent 58%);
+    }
+
+    body.is-declined-mode .question-card {
+      background: linear-gradient(160deg, rgba(66, 80, 100, 0.72) 0%, rgba(52, 64, 82, 0.80) 100%);
+      border-color: rgba(206, 218, 234, 0.34);
+      box-shadow:
+        0 24px 52px rgba(20, 28, 42, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+
+    body.is-declined-mode .question-card::before {
+      background: radial-gradient(ellipse 72% 45% at 50% 0%, rgba(255, 224, 158, 0.12), transparent 68%);
+    }
+
+    .question-intro {
+      font-size: clamp(0.88rem, 2.1vw, 1rem);
+      font-weight: 400;
+      color: rgba(214, 222, 245, 0.86);
+      margin: 0 0 clamp(0.95rem, 2.4svh, 1.25rem);
+      max-width: 44ch;
+      line-height: 1.64;
+      transition: color 0.7s ease;
+    }
+
+    body.is-accepted-mode .question-intro {
+      color: rgba(58, 34, 70, 0.82);
+    }
+
+    body.is-declined-mode .question-intro {
+      color: rgba(226, 234, 246, 0.86);
+    }
+
+    .question-text {
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: clamp(1.22rem, 3.2vw, 1.92rem);
+      line-height: 1.42;
+      letter-spacing: -0.005em;
+      color: #F8F5FF;
+      margin: 0;
+      max-width: 28ch;
+      text-wrap: balance;
+      transition: color 0.7s ease;
+    }
+
+    body.is-accepted-mode .question-text {
+      color: #2B1B36;
+    }
+
+    body.is-declined-mode .question-text {
+      color: #F1F5FB;
+    }
+
+    .question-card-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      width: min(72%, 220px);
+      margin: clamp(1.35rem, 3.2svh, 1.8rem) auto;
+      opacity: 0.85;
+    }
+
+    .question-card-divider span {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34));
+      transition: background 0.7s ease;
+    }
+
+    .question-card-divider span:last-child {
+      background: linear-gradient(270deg, transparent, rgba(255, 255, 255, 0.34));
+    }
+
+    .question-card-divider svg {
+      width: 14px;
+      height: 14px;
+      color: var(--thread-red);
+      flex-shrink: 0;
+      transition: color 0.7s ease;
+    }
+
+    body.is-accepted-mode .question-card-divider span {
+      background: linear-gradient(90deg, transparent, rgba(185, 28, 34, 0.32));
+    }
+
+    body.is-accepted-mode .question-card-divider span:last-child {
+      background: linear-gradient(270deg, transparent, rgba(185, 28, 34, 0.32));
+    }
+
+    body.is-declined-mode .question-card-divider svg {
+      color: #FFE4A6;
+    }
+
+    /* Satu tombol utama di tengah card */
+    .question-buttons {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      max-width: 240px;
+    }
+
+    .answer-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 52px;
+      padding: 0.78rem 1.45rem;
+      border-radius: 999px;
+      font-size: clamp(0.95rem, 2.5vw, 1.02rem);
+      font-weight: 700;
+      letter-spacing: 0.015em;
+      line-height: 1.2;
+      transition: background-color 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease, color 0.24s ease;
+    }
+
+    .answer-btn-yes {
+      background: linear-gradient(135deg, #E5383B 0%, #C82529 100%);
+      color: #FFFFFF;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 10px 24px rgba(229, 56, 59, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    }
+
+    .answer-btn-yes:hover {
+      background: linear-gradient(135deg, #EB4649 0%, #CE2D31 100%);
+      border-color: rgba(255, 255, 255, 0.35);
+      box-shadow: 0 12px 28px rgba(229, 56, 59, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+
+    body.is-accepted-mode .answer-btn-yes {
+      border-color: rgba(255, 232, 168, 0.9);
+      box-shadow: 0 12px 28px rgba(229, 56, 59, 0.42), 0 0 0 3px rgba(255, 200, 87, 0.42);
+    }
+
+    body.is-declined-mode .answer-btn-yes {
+      background: rgba(229, 56, 59, 0.72);
+      border-color: rgba(255, 255, 255, 0.22);
+      box-shadow: none;
+    }
+
+    /* =====================================================================
+       DIALOG LIGHTBOX FOTO (<dialog> + Flip)
+       ===================================================================== */
+    #photo-dialog {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      max-width: none;
+      height: 100svh;
+      max-height: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: #F8F5FF;
+      overflow: hidden;
+    }
+
+    #photo-dialog::backdrop {
+      background: rgba(12, 16, 36, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      transition: opacity 0.28s ease;
+    }
+
+    #photo-dialog.is-open::backdrop {
+      opacity: 1;
+    }
+
+    .dialog-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(3.75rem + var(--safe-top)) clamp(1rem, 4vw, 2.5rem) calc(1.5rem + var(--safe-bottom));
+    }
+
+    .dialog-close-btn {
+      position: fixed;
+      top: calc(14px + var(--safe-top));
+      right: 14px;
+      z-index: 20;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      background: rgba(20, 26, 53, 0.78);
+      color: #FFFFFF;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+      transition: background-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .dialog-close-btn:hover {
+      background: rgba(229, 56, 59, 0.86);
+    }
+
+    .dialog-close-btn:active {
+      transform: scale(0.94);
+    }
+
+    .dialog-close-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .dialog-card {
+      width: min(92vw, 760px);
+      max-height: 82svh;
+      background: #FFFDF9;
+      color: #1C2340;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      transform-origin: center center;
+      will-change: transform, opacity;
+    }
+
+    .dialog-card.is-portrait-card {
+      width: min(88vw, 460px);
+    }
+
+    .dialog-media-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      max-height: 62svh;
+      background: #D8DFE9;
+      overflow: hidden;
+    }
+
+    .dialog-card.is-portrait-card .dialog-media-wrap {
+      aspect-ratio: 4 / 5;
+    }
+
+    .dialog-media-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .dialog-media-wrap.is-fallback img {
+      display: none;
+    }
+
+    .dialog-media-wrap.is-fallback .photo-fallback {
+      display: flex;
+    }
+
+    .dialog-meta {
+      padding: 1rem 1.2rem 1.15rem;
+      text-align: center;
+      background: #FFFDF9;
+    }
+
+    .dialog-date {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #B91C22;
+      margin: 0 0 0.25rem;
+    }
+
+    .dialog-title {
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: clamp(1.08rem, 2.8vw, 1.38rem);
+      color: #1C2340;
+      margin: 0 0 0.25rem;
+      line-height: 1.25;
+    }
+
+    .dialog-caption {
+      font-family: var(--font-hand);
+      font-size: clamp(1.08rem, 2.8vw, 1.32rem);
+      color: #464B63;
+      margin: 0;
+      line-height: 1.25;
+    }
+
+    /* =====================================================================
+       6. LAPISAN EFEK JAWABAN IN-PLACE (konfeti, hati naik, hujan, kelopak)
+       ===================================================================== */
+    .particles-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .particle-item {
+      position: fixed;
+      left: 0;
+      top: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .declined-rain-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: 0;
+    }
+
+    .rain-drop {
+      position: absolute;
+      width: 1.4px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, transparent, rgba(226, 236, 250, 0.58));
+    }
+
+    .petal-soft {
+      position: absolute;
+      width: 12px;
+      height: 8px;
+      border-radius: 100% 0 100% 0;
+      background: rgba(235, 224, 232, 0.58);
+      opacity: 0.74;
+    }
+
+    /* =====================================================================
+       PANEL PENGUJIAN TERSEMBUNYI (#uji)
+       ===================================================================== */
+    .test-panel[hidden] {
+      display: none !important;
+    }
+
+    .test-panel {
+      position: fixed;
+      left: 12px;
+      bottom: calc(12px + var(--safe-bottom));
+      z-index: 95;
+      display: none;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.35rem;
+      border-radius: 999px;
+      background: rgba(18, 22, 44, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .test-panel.is-visible {
+      display: inline-flex;
+    }
+
+    .test-panel-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      min-height: 34px;
+      padding: 0 0.7rem;
+      border: 0;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #F8F5FF;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .test-panel-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .test-panel.is-collapsed .test-panel-controls {
+      display: none;
+    }
+
+    .test-btn {
+      min-height: 34px;
+      padding: 0 0.72rem;
+      border: 0;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    .test-btn-yes { background: #E5383B; }
+    .test-btn-no { background: #56657A; }
+    .test-btn-reset { background: rgba(255, 255, 255, 0.18); }
+
+    @media (max-height: 540px) {
+      .envelope-wrapper {
+        width: min(56vw, 240px);
+      }
+      .gate-stage {
+        gap: 0.65rem;
+      }
+      .envelope-shadow {
+        margin-top: 10px;
+      }
+      .question-card {
+        padding: 2rem 1.35rem 1.4rem;
+      }
+      .question-card-divider {
+        margin: 1rem auto;
+      }
+    }
+
+    /* Hormati preferensi gerakan berkurang */
+    @media (prefers-reduced-motion: reduce) {
+      .thread-anchor-halo,
+      .scroll-chevron,
+      .end-node-glow,
+      .star {
+        animation: none !important;
+      }
+      * {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="gate-locked">
+  <!-- Lapisan langit dinamis -->
+  <div id="sky-layer" aria-hidden="true"></div>
+
+  <!-- Lapisan latar & efek in-place (tetap di halaman cerita yang sama) -->
+  <div id="mood-bg-accepted" class="mood-bg-layer" aria-hidden="true"></div>
+  <div id="mood-sunburst" aria-hidden="true"></div>
+  <div id="mood-bg-declined" class="mood-bg-layer" aria-hidden="true"></div>
+  <div id="mood-rain-layer" class="declined-rain-layer" aria-hidden="true"></div>
+  <div id="mood-particles-layer" class="particles-layer" aria-hidden="true"></div>
+
+  <!-- Musik latar opsional (tidak error bila musik.mp3 belum ada) -->
+  <audio id="bg-music" preload="none" loop></audio>
+  <button type="button" id="audio-toggle" class="audio-toggle" aria-label="Putar atau matikan musik latar" aria-pressed="false">
+    <svg id="audio-icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+    </svg>
+    <svg id="audio-icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <line x1="23" y1="9" x2="17" y2="15"></line>
+      <line x1="17" y1="9" x2="23" y2="15"></line>
+    </svg>
+    <span class="audio-label">Musik</span>
+  </button>
+
+  <!-- 1. GERBANG AMPLOP -->
+  <section id="envelope-gate" aria-label="Amplop pembuka">
+    <div class="gate-ambient" aria-hidden="true">
+      <svg class="gate-thread-accent" viewBox="0 0 720 900" fill="none" preserveAspectRatio="xMidYMid slice">
+        <path d="M360 -20 C260 140, 480 280, 350 450 C240 610, 450 740, 360 940" stroke="#E5383B" stroke-width="2.4" stroke-dasharray="6 10" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <div class="gate-stage">
+      <p id="gate-to-caption" class="gate-to-caption">Untuk Anisa</p>
+
+      <div class="envelope-float-unit">
+        <div class="envelope-float" id="envelope-float">
+          <div class="envelope-wrapper" id="envelope-wrapper">
+            <div class="envelope-back" aria-hidden="true"></div>
+
+            <div class="envelope-letter" id="envelope-letter" aria-hidden="true">
+              <svg class="letter-thread-line" viewBox="0 0 60 22" fill="none">
+                <path d="M4 11 C16 11, 22 4, 30 11 C38 18, 44 11, 56 11" stroke="#E5383B" stroke-width="2.2" stroke-linecap="round"/>
+                <circle cx="30" cy="11" r="2.8" fill="#E5383B"/>
+              </svg>
+              <p class="letter-salutation" id="letter-salutation">Untuk Anisa</p>
+              <p class="letter-excerpt" id="letter-excerpt">Ada satu cerita yang ingin aku tunjukkan. Sebuah cerita yang mungkin tidak pernah direncanakan, tetapi perlahan menjadi sesuatu yang ingin terus aku lanjutkan.</p>
+            </div>
+
+            <div class="envelope-front" aria-hidden="true">
+              <div class="env-fold-left"></div>
+              <div class="env-fold-right"></div>
+              <div class="env-fold-bottom"></div>
+            </div>
+
+            <div class="envelope-address-front" aria-hidden="true">
+              <span id="envelope-front-label">Untuk Anisa</span>
+            </div>
+
+            <div class="envelope-flap" id="envelope-flap" aria-hidden="true">
+              <div class="flap-face flap-front"></div>
+              <div class="flap-face flap-back"></div>
+            </div>
+
+            <button type="button" class="wax-seal" id="wax-seal-btn" aria-label="Buka segel amplop">
+              <svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
+                <defs>
+                  <radialGradient id="sealGrad" cx="35%" cy="30%" r="68%">
+                    <stop offset="0%" stop-color="#F25C5F"/>
+                    <stop offset="55%" stop-color="#E5383B"/>
+                    <stop offset="100%" stop-color="#9E1B20"/>
+                  </radialGradient>
+                </defs>
+                <path d="M40 7 C47 6, 54 11, 61 16 C67 21, 73 29, 73 39 C74 49, 69 57, 62 64 C55 71, 47 74, 38 73 C29 72, 20 68, 14 60 C8 52, 6 42, 8 32 C10 22, 16 14, 25 10 C30 8, 35 7, 40 7 Z" fill="url(#sealGrad)"/>
+                <circle cx="40" cy="40" r="22" stroke="rgba(255,230,220,0.45)" stroke-width="1.6"/>
+                <path d="M40 50 C40 50 28 42.2 28 34.4 C28 30.3 31.3 27.6 35 27.6 C37.5 27.6 39.2 29.1 40 30.6 C40.8 29.1 42.5 27.6 45 27.6 C48.7 27.6 52 30.3 52 34.4 C52 42.2 40 50 40 50 Z" fill="#FFE6E6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="envelope-shadow" id="envelope-shadow" aria-hidden="true"></div>
+      </div>
+
+      <button type="button" id="open-envelope-btn" class="gate-open-btn">
+        <span id="open-envelope-label">Buka ceritanya</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+          <polyline points="12 5 19 12 12 19"></polyline>
+        </svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- KONTEN UTAMA -->
+  <main id="experience-root" class="is-masked">
+    <div id="story-flow">
+
+      <!-- Benang SVG dinamis yang dihitung dari posisi simpul tiap momen -->
+      <svg id="thread-svg" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path id="thread-guide-path" d=""></path>
+        <path id="thread-soft-glow" d=""></path>
+        <path id="thread-active-path" d=""></path>
+        <g id="thread-heart-bead">
+          <g id="thread-heart-bead-inner">
+            <circle r="11" fill="rgba(229, 56, 59, 0.24)"></circle>
+            <path d="M0 5.5 C0 5.5 -6.5 1.2 -6.5 -2.6 C-6.5 -4.9 -4.7 -6.4 -2.7 -6.4 C-1.4 -6.4 -0.4 -5.6 0 -4.7 C0.4 -5.6 1.4 -6.4 2.7 -6.4 C4.7 -6.4 6.5 -4.9 6.5 -2.6 C6.5 1.2 0 5.5 0 5.5 Z" fill="#E5383B" stroke="#FFFDF9" stroke-width="1.45"></path>
+          </g>
+        </g>
+      </svg>
+
+      <!-- 2. JUDUL / HERO -->
+      <header id="hero">
+        <div class="hero-inner">
+          <div class="hero-eyebrow" id="hero-eyebrow">
+            <span class="hero-eyebrow-dot" aria-hidden="true"></span>
+            <span id="hero-eyebrow-text"></span>
+          </div>
+          <h1 id="hero-title" class="hero-title"></h1>
+          <p id="hero-subtitle" class="hero-subtitle"></p>
+          <div class="scroll-invitation" id="scroll-invitation">
+            <div class="thread-anchor" id="thread-start-node" aria-hidden="true">
+              <span class="thread-anchor-halo"></span>
+              <span class="thread-anchor-dot"></span>
+            </div>
+            <span>Gulir pelan</span>
+            <svg class="scroll-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </div>
+        </div>
+      </header>
+
+      <!-- 3. GARIS WAKTU (dirender dari CERITA.momen) -->
+      <section id="timeline-section" aria-label="Garis waktu kenangan">
+        <ol id="timeline-list" class="timeline-list"></ol>
+      </section>
+
+      <!-- 4. JEDA / KOLASE -->
+      <section id="collage-section" aria-label="Kolase kecil semua momen">
+        <div class="collage-anchor-wrap">
+          <div class="moment-node" id="collage-entry-node" aria-hidden="true">
+            <span class="node-pulse"></span>
+            <span class="node-dot"></span>
+          </div>
+        </div>
+        <div class="collage-header">
+          <h2 class="collage-title">Potongan yang terkumpul</h2>
+          <p class="collage-hint">Geser pelan tiap foto atau ketuk untuk melihat lebih dekat.</p>
+        </div>
+        <div id="collage-stage" class="collage-stage"></div>
+        <div class="collage-actions">
+          <button type="button" id="collage-tidy-btn" class="collage-tidy-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+            <span>Rapikan lagi</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 5. PERTANYAAN -->
+      <section id="question-section" aria-label="Pertanyaan akhir">
+        <div id="starfield" aria-hidden="true"></div>
+        <div class="question-content">
+          <div id="thread-end-node" aria-hidden="true">
+            <span class="end-node-glow"></span>
+            <svg class="end-node-heart" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 20.6s-7.4-4.5-9.4-8.8C.9 8.2 2.7 4.8 6.3 4.8c2 0 3.6 1.1 4.7 2.4 1.1-1.3 2.7-2.4 4.7-2.4 3.6 0 5.4 3.4 3.7 7-2 4.3-9.4 8.8-9.4 8.8z"/>
+            </svg>
+          </div>
+          <div class="question-card" id="question-card">
+            <p id="question-intro" class="question-intro"></p>
+            <h2 id="question-text" class="question-text"></h2>
+            <div class="question-card-divider" id="question-card-divider" aria-hidden="true">
+              <span></span>
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 20.5s-7-4.3-9-8.3C1.4 8.8 3.2 5.6 6.5 5.6c1.9 0 3.4 1 4.5 2.2 1.1-1.2 2.6-2.2 4.5-2.2 3.3 0 5.1 3.2 3.5 6.6-2 4-9 8.3-9 8.3z"/>
+              </svg>
+              <span></span>
+            </div>
+            <div id="question-buttons" class="question-buttons">
+              <button type="button" id="btn-terima" class="answer-btn answer-btn-yes" aria-pressed="false"></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- DIALOG LIGHTBOX FOTO (<dialog> + Flip) -->
+  <dialog id="photo-dialog" aria-labelledby="dialog-title">
+    <button type="button" id="dialog-close-btn" class="dialog-close-btn" aria-label="Tutup foto">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    </button>
+    <div class="dialog-shell" id="dialog-backdrop-area">
+      <article class="dialog-card" id="dialog-card" aria-label="Pratinjau foto besar">
+        <div class="dialog-media-wrap" id="dialog-media-wrap">
+          <img id="dialog-img" src="" alt="">
+          <div id="dialog-fallback" class="photo-fallback fallback-grad-0">
+            <span class="fallback-ring" id="dialog-fallback-num">01</span>
+            <span class="fallback-path" id="dialog-fallback-path">foto/1.jpg</span>
+          </div>
+        </div>
+        <div class="dialog-meta" id="dialog-meta">
+          <p id="dialog-date" class="dialog-date"></p>
+          <h3 id="dialog-title" class="dialog-title"></h3>
+          <p id="dialog-caption" class="dialog-caption"></p>
+        </div>
+      </article>
+    </div>
+  </dialog>
+
+  <!-- PANEL UJI TERSEMBUNYI (hanya muncul bila URL berakhiran #uji) -->
+  <aside id="test-panel" class="test-panel" aria-label="Panel pengujian adegan" hidden>
+    <button type="button" id="test-toggle-btn" class="test-panel-toggle" aria-expanded="true" aria-controls="test-panel-controls">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10 2v7.31L4.7 19.5A1.8 1.8 0 0 0 6.3 22h11.4a1.8 1.8 0 0 0 1.6-2.5L14 9.31V2"></path>
+        <line x1="8.5" y1="2" x2="15.5" y2="2"></line>
+      </svg>
+      <span>Uji</span>
+    </button>
+    <div id="test-panel-controls" class="test-panel-controls">
+      <button type="button" id="test-btn-accepted" class="test-btn test-btn-yes" aria-label="Putar adegan diterima">Terima</button>
+      <button type="button" id="test-btn-declined" class="test-btn test-btn-no" aria-label="Putar adegan ditolak">Tolak</button>
+      <button type="button" id="test-btn-reset" class="test-btn test-btn-reset" aria-label="Reset cerita ke awal">Reset</button>
+    </div>
+  </aside>
+
+  <!-- Pustaka GSAP 3.13.0 & seluruh plugin dari jsDelivr (SKILL.md) -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrambleTextPlugin.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/DrawSVGPlugin.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/MotionPathPlugin.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/MorphSVGPlugin.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Physics2DPlugin.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Flip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Draggable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/InertiaPlugin.min.js"></script>
+
+  <script>
+    /* =====================================================================
+       DATA KISAH (persis dari KISAH.md — tambah momen cukup tambah entri)
+       ===================================================================== */
+    const CERITA = {
+      identitas: {
+        nama_dia: "Anisa",
+        nama_kamu: "Seseorang",
+        judul: "Cerita tentang Bagaimana Semuanya Terjadi",
+        kalimat_pembuka: "Ada satu cerita yang ingin aku tunjukkan. Sebuah cerita yang mungkin tidak pernah direncanakan, tetapi perlahan menjadi sesuatu yang ingin terus aku lanjutkan.",
+        tombol_buka: "Buka ceritanya",
+        nomor_whatsapp: ""
+      },
+      momen: [
+        {
+          waktu: "17 Agustus 2026",
+          judul: "Pertemuan yang Tidak Pernah Direncanakan",
+          cerita: "Tidak pernah terbayangkan bagaimana cerita ini akan bermula. Semuanya berawal dari sebuah pertemuan yang sama sekali tidak disengaja. Tidak ada rencana, tidak ada persiapan, bahkan mungkin tidak ada alasan untuk mengingatnya lebih lama. Namun, entah mengapa, ada sesuatu dari pertemuan itu yang membuatnya terasa sedikit berbeda. Barangkali hanya sebuah tatapan sederhana, tetapi siapa sangka, dari sana sebuah cerita perlahan dimulai.",
+          foto: "foto/1a.jpg",
+          fotos: ["foto/1a.jpg", "foto/1b.jpg", "foto/1c.jpg"],
+          catatan_foto: "[foto-foto pertemuan pertama]",
+          keterangan_foto: "Sebuah pertemuan sederhana yang ternyata menjadi awal cerita.",
+          frame: "merdeka_trio"
+        },
+        {
+          waktu: "24 Agustus 2026",
+          judul: "Percakapan yang Menjadi Permulaan",
+          cerita: "Siapa sangka, pertemuan yang awalnya hanya menjadi bagian kecil dari sebuah hari ternyata membawa kita pada sebuah percakapan. Awalnya mungkin hanya sebatas obrolan biasa, tidak ada yang terlalu istimewa ataupun sesuatu yang perlu dipikirkan lebih jauh. Namun, dari percakapan sederhana itu, perlahan muncul rasa ingin tahu. Ada keinginan untuk mengetahui lebih banyak, mengenal lebih jauh, dan menemukan alasan untuk kembali memulai percakapan di lain waktu.",
+          foto: "foto/2.jpg",
+          catatan_foto: "[foto percakapan atau dokumentasi]",
+          keterangan_foto: "Dari obrolan sederhana, muncul keinginan untuk saling mengenal.",
+          frame: "film"
+        },
+        {
+          waktu: "Suatu Hari",
+          judul: "Semakin Sering, Semakin Berarti",
+          cerita: "Waktu terus berjalan, begitu pula dengan rasa yang perlahan bertambah. Pertemuan demi pertemuan terjadi, sebagian memang tidak direncanakan, tetapi selalu menyisakan sesuatu untuk dikenang. Ada hal-hal kecil yang mulai terasa berbeda, ada momen sederhana yang diam-diam menjadi istimewa. Hingga akhirnya, hati ini mulai bertanya-tanya: sebenarnya apa yang sedang terjadi? Apakah semua ini hanya kebetulan, atau memang ada sesuatu yang sedang dipersiapkan oleh semesta?",
+          foto: "foto/3a.jpg",
+          fotos: ["foto/3a.jpg", "foto/3b.jpg", "foto/3c.jpg"],
+          catatan_foto: "[tiga foto]",
+          keterangan_foto: "Semakin banyak pertemuan, semakin banyak pula hal yang ingin dikenang.",
+          frame: "portrait_trio"
+        },
+        {
+          waktu: "Di antara hari-hari yang berlalu",
+          judul: "Ketika Jawaban Belum Tentu Menenangkan",
+          cerita: "Tatkala hati ini mulai menemukan jawaban atas segala rasa yang muncul, selalu ada saja hal yang membuat langkah kembali ragu. Ada cerita yang mungkin menjadi tanda bahwa sudah waktunya berhenti berharap, ada keadaan yang seolah mengingatkan bahwa tidak semua hal harus berakhir sesuai keinginan. Sesekali muncul pertanyaan, apakah cerita ini memang seharusnya berlanjut, atau justru sampai di sini saja? Sebab terkadang, hal yang paling sulit bukanlah menemukan sebuah rasa, melainkan meyakinkan diri bahwa rasa itu layak untuk diperjuangkan.",
+          foto: "foto/4.jpg",
+          catatan_foto: "[foto]",
+          keterangan_foto: "Ada kalanya harapan berjalan beriringan dengan keraguan.",
+          frame: "polaroid_lembut"
+        },
+        {
+          waktu: "Suatu Hari",
+          judul: "Ketika Semesta Kembali Bercerita",
+          cerita: "Dunia selalu memiliki caranya sendiri untuk membuat penghuninya bahagia. Ketika hati ini mulai berusaha melupakan dan memilih untuk tidak lagi berharap terlalu jauh, keadaan justru berkata lain. Sebuah kejadian sederhana hadir dan perlahan membuka jawaban dari berbagai pertanyaan yang selama ini tersimpan. Sesuatu yang sebelumnya hanya menjadi dugaan ternyata mulai menunjukkan kenyataannya. Namun, satu pertanyaan masih tertinggal: apakah ini benar-benar jawaban dari semua hal yang selama ini aku pertanyakan?",
+          foto: "foto/5.jpg",
+          catatan_foto: "[satu foto portrait]",
+          keterangan_foto: "Sebuah kejadian yang mengubah banyak dugaan menjadi jawaban.",
+          frame: "oval"
+        },
+        {
+          waktu: "Setelah semuanya mulai terasa jelas",
+          judul: "Daripada Terus Bertanya-Tanya",
+          cerita: "Kalau kata orang, malu bertanya sesat di jalan. Mungkin peribahasa itu juga berlaku untuk hati yang terlalu lama menyimpan pertanyaan. Berbekal rasa penasaran yang semakin besar dan sedikit keberanian yang berhasil dikumpulkan, akhirnya aku mencoba mencari tahu kebenarannya secara langsung. Dan ternyata, semua yang selama ini hanya menjadi dugaan memang benar adanya. Rasanya sulit dipercaya, bagaimana sesuatu yang awalnya hanya sebatas rasa penasaran ternyata bisa menghadirkan kenyataan seperti ini. Terkadang, satu pertanyaan sederhana memang bisa mengubah banyak hal.",
+          foto: "foto/6.jpg",
+          catatan_foto: "[foto]",
+          keterangan_foto: "Sedikit keberanian ternyata bisa membawa pada sebuah jawaban.",
+          frame: "film"
+        },
+        {
+          waktu: "Hari-hari setelahnya",
+          judul: "Satu per Satu Mulai Terjawab",
+          cerita: "Waktu demi waktu berlalu, percakapan demi percakapan mulai hadir, dan satu per satu pertanyaan yang sebelumnya memenuhi pikiran akhirnya menemukan jawabannya. Ada banyak kejutan yang datang tanpa pernah diperkirakan sebelumnya. Hal-hal sederhana yang dulunya hanya menjadi angan-angan perlahan berubah menjadi kenyataan. Bahkan, terkadang apa yang terjadi jauh lebih indah daripada apa yang pernah dibayangkan. Dari sini aku mulai memahami bahwa ternyata sebuah cerita tidak selalu harus berjalan sesuai rencana untuk bisa menjadi sesuatu yang berarti.",
+          foto: "foto/7a.jpg",
+          fotos: ["foto/7a.jpg", "foto/7b.jpg", "foto/7c.jpg", "foto/7d.jpg"],
+          catatan_foto: "[foto-foto kebersamaan]",
+          keterangan_foto: "Ternyata, kenyataan bisa lebih indah daripada yang dibayangkan.",
+          frame: "kolase_dokumenter"
+        },
+        {
+          waktu: "Hari ini",
+          judul: "Semua Berawal dari Sebuah Pertemuan",
+          cerita: "Dan kini, setelah semua pertemuan, percakapan, pertanyaan, keraguan, serta kejutan yang telah dilewati, rasanya hampir semua bagian dari cerita ini mulai menemukan tempatnya masing-masing. Setiap hari selalu memiliki hal spesialnya sendiri, dan entah bagaimana, hari ini terasa sedikit lebih istimewa. Bukan karena semuanya telah sempurna, melainkan karena ada seseorang yang membuatku ingin memberikan arti lebih pada perjalanan ini. Jika dipikir kembali, semuanya memang bermula dari sebuah pertemuan yang tidak pernah direncanakan. Namun, kali ini aku ingin sesuatu yang berbeda: bukan sekadar membiarkan cerita berjalan dengan sendirinya, tetapi memberanikan diri untuk menentukan bagaimana cerita ini akan berlanjut.",
+          foto: "foto/8.jpg",
+          catatan_foto: "[foto terbaik bersama atau foto yang paling berkesan]",
+          keterangan_foto: "Mungkin ini bukan akhir cerita, melainkan awal dari cerita yang baru.",
+          frame: "polaroid_besar"
+        }
+      ],
+      pertanyaan: {
+        pengantar: "Ceritanya sampai di sini. Setidaknya, itulah bagian yang bisa aku ceritakan tentang bagaimana semuanya terjadi. Namun, sepertinya masih ada satu bagian yang belum memiliki jawaban.",
+        pertanyaan: "Kalau sebelumnya kita bukan siapa-siapa, apakah Anisa mau menjadi seseorang yang istimewa dalam cerita ini? Singkatnya, maukah kita menjadi 'siapa-siapa'?",
+        tombol_terima: "Mau"
+      }
+    };
+
+    /* =====================================================================
+       INISIALISASI PLUGIN GSAP & STATUS APLIKASI
+       ===================================================================== */
+    const hasGSAP = typeof window.gsap !== "undefined";
+    if (hasGSAP) {
+      const plugins = [
+        window.ScrollTrigger,
+        window.SplitText,
+        window.ScrambleTextPlugin,
+        window.DrawSVGPlugin,
+        window.MotionPathPlugin,
+        window.MorphSVGPlugin,
+        window.Physics2DPlugin,
+        window.Flip,
+        window.Draggable,
+        window.InertiaPlugin
+      ].filter(Boolean);
+      try {
+        gsap.registerPlugin(...plugins);
+      } catch (err) {
+        console.warn("Sebagian plugin GSAP gagal didaftarkan:", err);
+      }
+    }
+
+    const state = {
+      gateOpened: false,
+      reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      floatTweens: [],
+      beadPulseTween: null,
+      threadTriggers: [],
+      threadTweens: [],
+      lastThreadSignature: "",
+      skyTriggers: [],
+      momentTriggers: [],
+      splitInstances: [],
+      questionTrigger: null,
+      questionDone: false,
+      heroTitleDone: false,
+      collageDraggables: [],
+      collagePositions: [],
+      collageTopZ: 10,
+      collageRevealed: false,
+      lastStageMinHeight: 0,
+      rebuildRaf: null,
+      rebuildTimer: null,
+      activeSourceEl: null,
+      activeScene: null,
+      ambientHeartTimer: null,
+      ambientConfettiTimer: null,
+      burstTimers: [],
+      declinedLoopTweens: [],
+      acceptedLoopTweens: [],
+      activeParticleCount: 0,
+      musicAvailable: false,
+      musicPlaying: false,
+      mm: null
+    };
+
+    const photoDialog = document.getElementById("photo-dialog");
+
+    /* =====================================================================
+       UTILITAS DASAR, DETEKSI PERANGKAT & MUSIK OPSIONAL
+       ===================================================================== */
+    function isMobileViewport() {
+      return window.innerWidth < 768;
+    }
+
+    function getParticleCap() {
+      /* Patuh SKILL.md: maksimal 120 ponsel, 300 desktop */
+      return isMobileViewport() ? 120 : 300;
+    }
+
+    function createEl(tag, className, textContent) {
+      const el = document.createElement(tag);
+      if (className) el.className = className;
+      if (textContent !== undefined && textContent !== null) {
+        el.textContent = String(textContent);
+      }
+      return el;
+    }
+
+    function normalizeWhatsAppNumber(rawValue) {
+      const raw = String(rawValue || "").trim();
+      if (!raw || raw.includes("[") || raw.includes("]") || /x/i.test(raw)) {
+        return "";
+      }
+      const digits = raw.replace(/\D/g, "");
+      return digits.length >= 8 && digits.length <= 16 ? digits : "";
+    }
+
+    function configureWhatsAppLink(anchorId, messageText) {
+      const btn = document.getElementById(anchorId);
+      if (!btn) return;
+      const digits = normalizeWhatsAppNumber(CERITA.identitas.nomor_whatsapp);
+      if (!digits) {
+        btn.style.display = "none";
+        btn.removeAttribute("href");
+        return;
+      }
+      const encoded = encodeURIComponent(String(messageText || ""));
+      btn.href = "https://wa.me/" + digits + "?text=" + encoded;
+      btn.style.display = "inline-flex";
+    }
+
+    function updateAudioUI() {
+      const toggleBtn = document.getElementById("audio-toggle");
+      const iconOn = document.getElementById("audio-icon-on");
+      const iconOff = document.getElementById("audio-icon-off");
+      if (!toggleBtn) return;
+
+      toggleBtn.classList.toggle("is-available", state.musicAvailable);
+      toggleBtn.setAttribute("aria-pressed", state.musicPlaying ? "true" : "false");
+      if (iconOn && iconOff) {
+        iconOn.style.display = state.musicPlaying ? "block" : "none";
+        iconOff.style.display = state.musicPlaying ? "none" : "block";
+      }
+    }
+
+    function setupAudioControls() {
+      const audioEl = document.getElementById("bg-music");
+      const toggleBtn = document.getElementById("audio-toggle");
+      if (!audioEl || !toggleBtn) return;
+
+      audioEl.addEventListener("playing", () => {
+        state.musicAvailable = true;
+        state.musicPlaying = true;
+        updateAudioUI();
+      });
+
+      audioEl.addEventListener("pause", () => {
+        state.musicPlaying = false;
+        updateAudioUI();
+      });
+
+      audioEl.addEventListener("error", () => {
+        state.musicAvailable = false;
+        state.musicPlaying = false;
+        updateAudioUI();
+      });
+
+      toggleBtn.addEventListener("click", () => {
+        if (!state.musicAvailable) return;
+        try {
+          if (audioEl.paused) {
+            const p = audioEl.play();
+            if (p && typeof p.catch === "function") p.catch(() => {});
+          } else {
+            audioEl.pause();
+          }
+        } catch (err) {
+          state.musicPlaying = false;
+          updateAudioUI();
+        }
+      });
+    }
+
+    function startMusicIfAvailable() {
+      const audioEl = document.getElementById("bg-music");
+      if (!audioEl) return;
+      try {
+        if (!audioEl.getAttribute("src")) {
+          audioEl.setAttribute("src", "musik.mp3");
+        }
+        const playPromise = audioEl.play();
+        if (playPromise && typeof playPromise.then === "function") {
+          playPromise
+            .then(() => {
+              state.musicAvailable = true;
+              state.musicPlaying = true;
+              updateAudioUI();
+            })
+            .catch(() => {
+              state.musicPlaying = false;
+              updateAudioUI();
+            });
+        }
+      } catch (err) {
+        state.musicAvailable = false;
+        state.musicPlaying = false;
+        updateAudioUI();
+      }
+    }
+
+    /* =====================================================================
+       GERBANG AMPLOP (melayang, tutup rotationX, surat naik, clip-path)
+       ===================================================================== */
+    function startEnvelopeFloat() {
+      state.floatTweens.forEach((tw) => {
+        if (tw && typeof tw.kill === "function") tw.kill();
+      });
+      state.floatTweens = [];
+
+      if (!hasGSAP || state.reducedMotion || state.gateOpened) return;
+      const floatEl = document.getElementById("envelope-float");
+      const shadowEl = document.getElementById("envelope-shadow");
+      if (!floatEl || !shadowEl) return;
+
+      const t1 = gsap.to(floatEl, {
+        y: -12,
+        rotation: 0.6,
+        duration: 2.8,
+        repeat: -1,
+        yoyo: true,
+        ease: "sine.inOut"
+      });
+      const t2 = gsap.to(shadowEl, {
+        scale: 0.88,
+        opacity: 0.64,
+        duration: 2.8,
+        repeat: -1,
+        yoyo: true,
+        ease: "sine.inOut"
+      });
+      state.floatTweens.push(t1, t2);
+    }
+
+    function setupEnvelopeGate() {
+      const gate = document.getElementById("envelope-gate");
+      const expRoot = document.getElementById("experience-root");
+      const openBtn = document.getElementById("open-envelope-btn");
+      const sealBtn = document.getElementById("wax-seal-btn");
+      const flap = document.getElementById("envelope-flap");
+      const letter = document.getElementById("envelope-letter");
+      const shadowEl = document.getElementById("envelope-shadow");
+      const addrFront = document.querySelector(".envelope-address-front");
+      const caption = document.getElementById("gate-to-caption");
+
+      if (!gate || !expRoot || !openBtn || !sealBtn) return;
+
+      startEnvelopeFloat();
+
+      const handleOpen = () => {
+        if (state.gateOpened) return;
+        state.gateOpened = true;
+        openBtn.disabled = true;
+        sealBtn.disabled = true;
+
+        startMusicIfAvailable();
+
+        state.floatTweens.forEach((tw) => {
+          if (tw && typeof tw.kill === "function") tw.kill();
+        });
+        state.floatTweens = [];
+
+        const finishGateOpen = () => {
+          gate.classList.add("is-hidden");
+          expRoot.classList.remove("is-masked");
+          document.body.classList.remove("gate-locked");
+          if (hasGSAP) {
+            gsap.set(expRoot, { clearProps: "clip-path,clipPath" });
+          } else {
+            expRoot.style.clipPath = "none";
+          }
+          initAfterGateOpen();
+        };
+
+        if (!hasGSAP || state.reducedMotion) {
+          finishGateOpen();
+          return;
+        }
+
+        const letterRect = letter.getBoundingClientRect();
+        const cxPct = (((letterRect.left + letterRect.width / 2) / window.innerWidth) * 100).toFixed(1);
+        const cyPct = (((letterRect.top + letterRect.height / 2) / window.innerHeight) * 100).toFixed(1);
+
+        const openTl = gsap.timeline({
+          onComplete: finishGateOpen
+        });
+
+        openTl
+          .to([sealBtn, openBtn, caption], {
+            opacity: 0,
+            scale: 0.9,
+            duration: 0.34,
+            ease: "power2.in"
+          }, 0)
+          .to(addrFront, {
+            opacity: 0,
+            duration: 0.25,
+            ease: "power1.in"
+          }, 0.05)
+          .to(flap, {
+            rotationX: 180,
+            duration: 0.68,
+            ease: "power2.inOut",
+            onUpdate() {
+              if (this.progress() >= 0.48) {
+                flap.style.zIndex = "1";
+              }
+            }
+          }, 0.2)
+          .to(letter, {
+            y: -Math.min(115, Math.max(76, window.innerHeight * 0.14)),
+            scale: 1.04,
+            duration: 0.66,
+            ease: "back.out(1.2)"
+          }, 0.56)
+          .to(shadowEl, {
+            opacity: 0,
+            duration: 0.45
+          }, 0.56)
+          .add(() => {
+            expRoot.classList.remove("is-masked");
+            document.body.classList.remove("gate-locked");
+          }, 0.98)
+          .fromTo(
+            expRoot,
+            { clipPath: "circle(0% at " + cxPct + "% " + cyPct + "%)" },
+            {
+              clipPath: "circle(150% at " + cxPct + "% " + cyPct + "%)",
+              duration: 0.92,
+              ease: "power3.inOut"
+            },
+            0.98
+          )
+          .to(gate, {
+            opacity: 0,
+            duration: 0.36,
+            ease: "power2.out"
+          }, 1.56);
+      };
+
+      openBtn.addEventListener("click", handleOpen);
+      sealBtn.addEventListener("click", handleOpen);
+    }
+
+    /* =====================================================================
+       RENDER IDENTITAS, GARIS WAKTU (5 BINGKAI), KOLASE, PERTANYAAN, BINTANG
+       ===================================================================== */
+    function renderIdentitas() {
+      const id = CERITA.identitas;
+      document.title = id.judul;
+
+      const toText = "Untuk " + id.nama_dia;
+      document.getElementById("gate-to-caption").textContent = toText;
+      document.getElementById("letter-salutation").textContent = toText;
+      document.getElementById("letter-excerpt").textContent = id.kalimat_pembuka;
+      document.getElementById("envelope-front-label").textContent = toText;
+      document.getElementById("open-envelope-label").textContent = id.tombol_buka;
+
+      document.getElementById("hero-eyebrow-text").textContent =
+        "Dari " + id.nama_kamu + " untuk " + id.nama_dia;
+      document.getElementById("hero-title").textContent = id.judul;
+      document.getElementById("hero-subtitle").textContent = id.kalimat_pembuka;
+    }
+
+    function createPhotoFallback(momen, index, overridePath, overrideNumLabel) {
+      const fallback = createEl("div", "photo-fallback fallback-grad-" + (index % 5));
+      const numText = overrideNumLabel || String(index + 1).padStart(2, "0");
+      const ring = createEl("span", "fallback-ring", numText);
+      const path = createEl("span", "fallback-path", overridePath || momen.foto);
+      fallback.append(ring, path);
+      if (momen.catatan_foto) {
+        fallback.appendChild(createEl("span", "fallback-hint", momen.catatan_foto));
+      }
+      return fallback;
+    }
+
+    function createZoomHint() {
+      const chip = createEl("span", "zoom-hint-chip");
+      chip.setAttribute("aria-hidden", "true");
+      chip.innerHTML =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">' +
+        '<circle cx="11" cy="11" r="7"></circle>' +
+        '<line x1="21" y1="21" x2="16.65" y2="16.65"></line>' +
+        '<line x1="11" y1="8" x2="11" y2="14"></line>' +
+        '<line x1="8" y1="11" x2="14" y2="11"></line>' +
+        "</svg>";
+      return chip;
+    }
+
+    function createPhotoTrigger(momen, index, isPortrait, photoOpts) {
+      const opts = photoOpts || {};
+      const src = opts.src || momen.foto;
+      const subLabel = opts.subIndex !== undefined ? String(index + 1).padStart(2, "0") + "." + (opts.subIndex + 1) : "";
+      const trigger = createEl("button", "photo-trigger");
+      trigger.type = "button";
+      trigger.setAttribute(
+        "aria-label",
+        "Perbesar foto momen " + (index + 1) + (opts.subIndex !== undefined ? " bagian " + (opts.subIndex + 1) : "") + ": " + momen.judul
+      );
+
+      const viewportClasses = ["photo-viewport"];
+      if (isPortrait) viewportClasses.push("ratio-portrait");
+      if (opts.compact) viewportClasses.push("is-compact-tile");
+      const viewport = createEl("div", viewportClasses.join(" "));
+      const mediaWrap = createEl("div", "parallax-media");
+      const img = createEl("img", "moment-img");
+      img.src = src;
+      img.alt = momen.keterangan_foto || momen.judul;
+      img.loading = "lazy";
+      img.decoding = "async";
+
+      img.addEventListener("load", () => {
+        viewport.classList.remove("is-fallback");
+        if (img.naturalHeight > img.naturalWidth * 1.12 && !isPortrait) {
+          viewport.dataset.naturalPortrait = "1";
+        }
+        scheduleThreadRebuild(false);
+      });
+
+      img.addEventListener("error", () => {
+        viewport.classList.add("is-fallback");
+        scheduleThreadRebuild(false);
+      });
+
+      mediaWrap.appendChild(img);
+      viewport.append(
+        mediaWrap,
+        createPhotoFallback(momen, index, src, subLabel || undefined),
+        createZoomHint()
+      );
+      trigger.appendChild(viewport);
+
+      trigger.addEventListener("click", () => {
+        openPhotoDialog(momen, index, viewport, {
+          src,
+          numLabel: subLabel || undefined,
+          isPortrait
+        });
+      });
+
+      return trigger;
+    }
+
+    function createFrameElement(momen, index) {
+      const frameType = String(momen.frame || "polaroid").toLowerCase();
+      const captionText = momen.keterangan_foto || "";
+      const photoList = Array.isArray(momen.fotos) && momen.fotos.length ? momen.fotos : [momen.foto];
+
+      if (frameType === "merdeka_trio") {
+        const wrap = createEl("div", "frame-merdeka-wrap");
+        const box = createEl("div", "frame-merdeka");
+        const bar = createEl("span", "merdeka-accent-bar");
+        bar.setAttribute("aria-hidden", "true");
+
+        const header = createEl("div", "merdeka-header");
+        const titleWrap = createEl("span", "", "17 · 08 · 2026");
+        const flagChip = createEl("span", "merdeka-flag-chip");
+        flagChip.setAttribute("aria-hidden", "true");
+        header.append(titleWrap, flagChip);
+
+        const grid = createEl("div", "merdeka-grid");
+        const slots = photoList.slice(0, 3);
+        while (slots.length < 3) slots.push(momen.foto);
+
+        slots.forEach((src, sIdx) => {
+          const isLandscape = sIdx === 2;
+          const card = createEl("div", "merdeka-photo-card" + (isLandscape ? " is-landscape" : ""));
+          card.appendChild(
+            createPhotoTrigger(momen, index, !isLandscape, {
+              src,
+              subIndex: sIdx,
+              compact: !isLandscape
+            })
+          );
+          grid.appendChild(card);
+        });
+
+        box.append(bar, header, grid, createEl("p", "frame-caption", captionText));
+        wrap.appendChild(box);
+        return wrap;
+      }
+
+      if (frameType === "portrait_trio") {
+        const wrap = createEl("div", "frame-portrait-trio-wrap");
+        const trio = createEl("div", "frame-portrait-trio");
+        const grid = createEl("div", "portrait-trio-grid");
+
+        const slots = photoList.slice(0, 3);
+        while (slots.length < 3) slots.push(momen.foto);
+
+        slots.forEach((src, sIdx) => {
+          const card = createEl("div", "portrait-trio-card");
+          card.appendChild(
+            createPhotoTrigger(momen, index, true, {
+              src,
+              subIndex: sIdx,
+              compact: true
+            })
+          );
+          grid.appendChild(card);
+        });
+
+        const captionBox = createEl("div", "portrait-trio-caption-box");
+        captionBox.appendChild(createEl("p", "frame-caption", captionText));
+        trio.append(grid, captionBox);
+        wrap.appendChild(trio);
+        return wrap;
+      }
+
+      if (frameType === "kolase_dokumenter") {
+        const wrap = createEl("div", "frame-doc-wrap");
+        const doc = createEl("div", "frame-doc");
+        const header = createEl("div", "doc-header");
+        header.append(
+          createEl("span", "", "ARSIP DOKUMENTER"),
+          createEl("span", "", "MOMEN " + String(index + 1).padStart(2, "0"))
+        );
+
+        const grid = createEl("div", "doc-grid");
+        const slots = photoList.slice(0, 4);
+        while (slots.length < 4) slots.push(momen.foto);
+
+        slots.forEach((src, sIdx) => {
+          const tile = createEl("div", "doc-tile");
+          const tag = createEl("span", "doc-index-tag", String(sIdx + 1).padStart(2, "0"));
+          tag.setAttribute("aria-hidden", "true");
+          tile.append(
+            tag,
+            createPhotoTrigger(momen, index, false, {
+              src,
+              subIndex: sIdx,
+              compact: true
+            })
+          );
+          grid.appendChild(tile);
+        });
+
+        doc.append(header, grid, createEl("p", "frame-caption", captionText));
+        wrap.appendChild(doc);
+        return wrap;
+      }
+
+      if (frameType === "polaroid_lembut" || frameType === "polaroid_besar") {
+        const isBig = frameType === "polaroid_besar";
+        const wrap = createEl(
+          "div",
+          "frame-polaroid-wrap " + (isBig ? "frame-polaroid-besar" : "frame-polaroid-lembut")
+        );
+        const card = createEl("div", "frame-polaroid");
+        const tape = createEl("span", "polaroid-tape");
+        tape.setAttribute("aria-hidden", "true");
+        card.append(tape, createPhotoTrigger(momen, index, false));
+        if (isBig) {
+          card.appendChild(createEl("span", "polaroid-closing-tag", "Penutup Perjalanan"));
+        }
+        card.appendChild(createEl("p", "frame-caption", captionText));
+        wrap.appendChild(card);
+        return wrap;
+      }
+
+      if (frameType === "film") {
+        const wrap = createEl("div", "frame-film-wrap");
+        const film = createEl("div", "frame-film");
+        const track = createEl("div", "film-track");
+
+        const leftSprockets = createEl("div", "film-sprockets");
+        const rightSprockets = createEl("div", "film-sprockets");
+        for (let h = 0; h < 5; h++) {
+          leftSprockets.appendChild(createEl("span", "film-hole"));
+          rightSprockets.appendChild(createEl("span", "film-hole"));
+        }
+
+        const inner = createEl("div", "film-frame-inner");
+        inner.appendChild(createPhotoTrigger(momen, index, false));
+        track.append(leftSprockets, inner, rightSprockets);
+
+        const meta = createEl("div", "film-meta-strip");
+        meta.append(
+          createEl("span", "", "FRAME " + String(index + 1).padStart(2, "0") + "A"),
+          createEl("span", "", "35MM")
+        );
+
+        const caption = createEl("p", "frame-caption", captionText);
+        film.append(track, meta, caption);
+        wrap.appendChild(film);
+        return wrap;
+      }
+
+      if (frameType === "jendela") {
+        const wrap = createEl("div", "frame-jendela-wrap");
+        const frame = createEl("div", "frame-jendela");
+        const arch = createEl("div", "jendela-inner-arch");
+
+        const trigger = createPhotoTrigger(momen, index, true);
+        const vp = trigger.querySelector(".photo-viewport");
+        vp.append(
+          createEl("span", "jendela-mullion-v"),
+          createEl("span", "jendela-mullion-h")
+        );
+        arch.appendChild(trigger);
+
+        const sill = createEl("div", "jendela-sill");
+        sill.appendChild(createEl("p", "frame-caption", captionText));
+        frame.append(arch, sill);
+        wrap.appendChild(frame);
+        return wrap;
+      }
+
+      if (frameType === "perangko") {
+        const wrap = createEl("div", "frame-perangko-wrap");
+        const frame = createEl("div", "frame-perangko");
+
+        const postmark = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        postmark.setAttribute("class", "perangko-postmark");
+        postmark.setAttribute("viewBox", "0 0 110 110");
+        postmark.setAttribute("aria-hidden", "true");
+        const shortStamp = String(momen.waktu || "")
+          .replace(/[\[\]]/g, "")
+          .trim()
+          .slice(0, 12)
+          .toUpperCase() || "POS";
+        postmark.innerHTML =
+          '<circle cx="55" cy="55" r="42" fill="none" stroke="rgba(165, 58, 52, 0.72)" stroke-width="2.2"/>' +
+          '<circle cx="55" cy="55" r="34" fill="none" stroke="rgba(165, 58, 52, 0.56)" stroke-width="1.2" stroke-dasharray="4 3"/>' +
+          '<line x1="16" y1="45" x2="94" y2="45" stroke="rgba(165, 58, 52, 0.56)" stroke-width="1.2"/>' +
+          '<line x1="16" y1="65" x2="94" y2="65" stroke="rgba(165, 58, 52, 0.56)" stroke-width="1.2"/>' +
+          '<text x="55" y="39" text-anchor="middle" fill="rgba(145, 44, 40, 0.8)" font-size="8" font-weight="700" letter-spacing="1.2">KENANGAN</text>' +
+          '<text x="55" y="59" text-anchor="middle" fill="rgba(145, 44, 40, 0.88)" font-size="7.5" font-weight="700"></text>' +
+          '<text x="55" y="76" text-anchor="middle" fill="rgba(145, 44, 40, 0.72)" font-size="7" font-weight="600">NO. ' +
+          String(index + 1).padStart(2, "0") +
+          "</text>";
+        const stampTextNode = postmark.querySelectorAll("text")[1];
+        if (stampTextNode) stampTextNode.textContent = shortStamp;
+
+        const inner = createEl("div", "perangko-inner");
+        const header = createEl("div", "perangko-header");
+        header.append(
+          createEl("span", "", "POS CERITA"),
+          createEl("span", "", "#" + String(index + 1).padStart(2, "0"))
+        );
+
+        inner.append(
+          header,
+          createPhotoTrigger(momen, index, false),
+          createEl("p", "frame-caption", captionText)
+        );
+        frame.append(postmark, inner);
+        wrap.appendChild(frame);
+        return wrap;
+      }
+
+      if (frameType === "oval") {
+        const wrap = createEl("div", "frame-oval-wrap");
+        const oval = createEl("div", "frame-oval");
+
+        const gradId = "ovalGoldGrad-" + index;
+        const goldSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        goldSvg.setAttribute("class", "oval-gold-svg");
+        goldSvg.setAttribute("viewBox", "0 0 240 300");
+        goldSvg.setAttribute("preserveAspectRatio", "none");
+        goldSvg.setAttribute("aria-hidden", "true");
+        goldSvg.innerHTML =
+          '<defs><linearGradient id="' +
+          gradId +
+          '" x1="0%" y1="0%" x2="100%" y2="100%">' +
+          '<stop offset="0%" stop-color="#E7C86E"/>' +
+          '<stop offset="50%" stop-color="#C89B2D"/>' +
+          '<stop offset="100%" stop-color="#F2DC96"/>' +
+          "</linearGradient></defs>" +
+          '<ellipse class="oval-gold-path" cx="120" cy="150" rx="115" ry="145" fill="none" stroke="url(#' +
+          gradId +
+          ')" stroke-width="3.2" stroke-linecap="round"/>';
+
+        oval.append(goldSvg, createPhotoTrigger(momen, index, true));
+
+        const ribbon = createEl("div", "oval-caption-ribbon");
+        ribbon.appendChild(createEl("p", "frame-caption", captionText));
+        wrap.append(oval, ribbon);
+        return wrap;
+      }
+
+      /* Default: polaroid */
+      const wrap = createEl("div", "frame-polaroid-wrap");
+      const card = createEl("div", "frame-polaroid");
+      const tape = createEl("span", "polaroid-tape");
+      tape.setAttribute("aria-hidden", "true");
+      card.append(
+        tape,
+        createPhotoTrigger(momen, index, false),
+        createEl("p", "frame-caption", captionText)
+      );
+      wrap.appendChild(card);
+      return wrap;
+    }
+
+    function renderTimeline() {
+      const list = document.getElementById("timeline-list");
+      list.innerHTML = "";
+
+      CERITA.momen.forEach((momen, index) => {
+        const sideClass = index % 2 === 0 ? "side-left" : "side-right";
+        const item = createEl("li", "timeline-item " + sideClass);
+        item.dataset.index = String(index);
+        item.dataset.frame = String(momen.frame || "polaroid").toLowerCase();
+
+        const nodeCol = createEl("div", "node-col");
+        const node = createEl("div", "moment-node");
+        node.append(createEl("span", "node-pulse"), createEl("span", "node-dot"));
+        nodeCol.appendChild(node);
+
+        const body = createEl("div", "moment-body");
+        const frameType = String(momen.frame || "polaroid").toLowerCase();
+        const slotClasses = ["moment-frame-slot"];
+        if (
+          frameType === "merdeka_trio" ||
+          frameType === "portrait_trio" ||
+          frameType === "kolase_dokumenter"
+        ) {
+          slotClasses.push("frame-slot-wide");
+        } else if (frameType === "polaroid_besar") {
+          slotClasses.push("frame-slot-besar");
+        }
+        const frameSlot = createEl("div", slotClasses.join(" "));
+        frameSlot.appendChild(createFrameElement(momen, index));
+
+        const copy = createEl("div", "moment-copy");
+        const dateBadge = createEl("span", "moment-date-badge", momen.waktu);
+        dateBadge.dataset.finalDate = String(momen.waktu || "");
+
+        const title = createEl("h3", "moment-title", momen.judul);
+        const story = createEl("p", "moment-story", momen.cerita);
+        copy.append(dateBadge, title, story);
+
+        body.append(frameSlot, copy);
+        item.append(nodeCol, body);
+        list.appendChild(item);
+      });
+    }
+
+    function computeCollageLayout() {
+      const stage = document.getElementById("collage-stage");
+      const cards = Array.from(stage.querySelectorAll(".collage-card"));
+      if (!cards.length) return;
+
+      const stageW = Math.max(260, stage.clientWidth || 320);
+      const sampleW = cards[0].offsetWidth || (isMobileViewport() ? 116 : 162);
+      const sampleH = cards[0].offsetHeight || Math.round(sampleW * 0.92);
+      const padX = Math.min(28, stageW * 0.05);
+      const padY = 24;
+
+      const cols = Math.max(2, Math.min(cards.length, Math.floor((stageW - padX * 2) / (sampleW * 0.88))));
+      const rows = Math.ceil(cards.length / cols);
+      const neededH = Math.max(
+        isMobileViewport() ? 310 : 370,
+        padY * 2 + rows * (sampleH * 0.86) + 56
+      );
+
+      if (Math.abs(neededH - state.lastStageMinHeight) > 8) {
+        state.lastStageMinHeight = neededH;
+        stage.style.minHeight = neededH + "px";
+      }
+
+      const usableW = Math.max(40, stageW - padX * 2 - sampleW);
+      const usableH = Math.max(40, neededH - padY * 2 - sampleH);
+      const rotations = [-6.5, 4.8, -3.4, 6.2, -5.0, 3.8, -7.2, 5.1];
+
+      state.collagePositions = cards.map((_, i) => {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const colRatio = cols === 1 ? 0.5 : col / (cols - 1);
+        const rowRatio = rows === 1 ? 0.5 : row / (rows - 1);
+        const jitterX = ((i * 37) % 19 - 9) * (isMobileViewport() ? 0.8 : 1.5);
+        const jitterY = ((i * 53) % 21 - 10) * (isMobileViewport() ? 0.8 : 1.6);
+
+        const x = Math.max(8, Math.min(stageW - sampleW - 8, padX + colRatio * usableW + jitterX));
+        const y = Math.max(12, Math.min(neededH - sampleH - 12, padY + rowRatio * usableH + jitterY));
+        const rot = rotations[i % rotations.length];
+        return { x, y, rot };
+      });
+    }
+
+    function renderCollage() {
+      const stage = document.getElementById("collage-stage");
+      stage.innerHTML = "";
+
+      CERITA.momen.forEach((momen, index) => {
+        const card = createEl("div", "collage-card");
+        card.setAttribute("role", "button");
+        card.setAttribute("tabindex", "0");
+        card.setAttribute("aria-label", "Foto kolase momen " + (index + 1) + ": " + momen.judul);
+        card.dataset.index = String(index);
+        card.style.zIndex = String(index + 2);
+
+        const vp = createEl("div", "photo-viewport");
+        const img = createEl("img", "collage-img");
+        img.src = momen.foto;
+        img.alt = momen.keterangan_foto || momen.judul;
+        img.loading = "lazy";
+        img.addEventListener("error", () => {
+          vp.classList.add("is-fallback");
+        });
+
+        vp.append(img, createPhotoFallback(momen, index));
+        const label = createEl("div", "collage-card-num", momen.keterangan_foto || momen.judul);
+        card.append(vp, label);
+
+        card.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            openPhotoDialog(momen, index, vp);
+          }
+        });
+
+        card.addEventListener("click", () => {
+          if (!state.collageDraggables.length) {
+            openPhotoDialog(momen, index, vp);
+          }
+        });
+
+        stage.appendChild(card);
+      });
+
+      computeCollageLayout();
+
+      const cards = stage.querySelectorAll(".collage-card");
+      cards.forEach((card, i) => {
+        const pos = state.collagePositions[i];
+        if (!pos) return;
+        card.style.left = pos.x + "px";
+        card.style.top = pos.y + "px";
+        card.style.transform = "rotate(" + pos.rot + "deg)";
+      });
+
+      const tidyBtn = document.getElementById("collage-tidy-btn");
+      if (tidyBtn && !tidyBtn.dataset.bound) {
+        tidyBtn.dataset.bound = "1";
+        tidyBtn.addEventListener("click", () => {
+          computeCollageLayout();
+          const currentCards = document.querySelectorAll("#collage-stage .collage-card");
+          currentCards.forEach((card, i) => {
+            const pos = state.collagePositions[i];
+            if (!pos) return;
+            if (hasGSAP && !state.reducedMotion) {
+              gsap.to(card, {
+                left: pos.x,
+                top: pos.y,
+                x: 0,
+                y: 0,
+                rotation: pos.rot,
+                duration: 0.65,
+                ease: "back.out(1.25)",
+                stagger: 0.03
+              });
+            } else {
+              card.style.left = pos.x + "px";
+              card.style.top = pos.y + "px";
+              card.style.transform = "rotate(" + pos.rot + "deg)";
+            }
+          });
+        });
+      }
+    }
+
+    function renderQuestion() {
+      document.getElementById("question-intro").textContent = CERITA.pertanyaan.pengantar;
+      document.getElementById("question-text").textContent = CERITA.pertanyaan.pertanyaan;
+      document.getElementById("btn-terima").textContent = CERITA.pertanyaan.tombol_terima;
+    }
+
+    function renderStarfield() {
+      const container = document.getElementById("starfield");
+      if (!container) return;
+      container.innerHTML = "";
+      const count = isMobileViewport() ? 42 : 78;
+      const starColors = ["#FFFFFF", "#FFE8B8", "#D8E5FF", "#FFD6E0"];
+
+      for (let i = 0; i < count; i++) {
+        const star = createEl("span", "star");
+        const size = (i % 5 === 0 ? 3 : i % 3 === 0 ? 2.2 : 1.5);
+        const color = starColors[i % starColors.length];
+        star.style.width = size + "px";
+        star.style.height = size + "px";
+        star.style.left = Math.random() * 100 + "%";
+        star.style.top = Math.random() * 94 + "%";
+        star.style.setProperty("--star-color", color);
+        star.style.setProperty("--star-glow", color + "99");
+        star.style.setProperty("--tw-dur", (2.4 + Math.random() * 3.4).toFixed(2) + "s");
+        star.style.setProperty("--tw-delay", (Math.random() * 3.5).toFixed(2) + "s");
+        star.style.setProperty("--tw-min", (0.14 + Math.random() * 0.22).toFixed(2));
+        star.style.setProperty("--tw-max", (0.72 + Math.random() * 0.28).toFixed(2));
+        container.appendChild(star);
+      }
+    }
+
+    /* =====================================================================
+       DIALOG LIGHTBOX FOTO (<dialog> + Flip)
+       ===================================================================== */
+    function openPhotoDialog(momen, index, sourceViewport, overrideOpts) {
+      if (!photoDialog) return;
+
+      const opts = overrideOpts || {};
+      const imgSrc = opts.src || momen.foto;
+      const numLabel = opts.numLabel || String(index + 1).padStart(2, "0");
+
+      const card = document.getElementById("dialog-card");
+      const mediaWrap = document.getElementById("dialog-media-wrap");
+      const img = document.getElementById("dialog-img");
+      const fallback = document.getElementById("dialog-fallback");
+      const fbNum = document.getElementById("dialog-fallback-num");
+      const fbPath = document.getElementById("dialog-fallback-path");
+      const dateEl = document.getElementById("dialog-date");
+      const titleEl = document.getElementById("dialog-title");
+      const captionEl = document.getElementById("dialog-caption");
+
+      state.activeSourceEl = sourceViewport || null;
+
+      const isPortrait = Boolean(
+        opts.isPortrait !== undefined
+          ? opts.isPortrait
+          : sourceViewport &&
+            (sourceViewport.classList.contains("ratio-portrait") ||
+              sourceViewport.dataset.naturalPortrait === "1")
+      );
+      card.classList.toggle("is-portrait-card", isPortrait);
+
+      fallback.className = "photo-fallback fallback-grad-" + (index % 5);
+      fbNum.textContent = numLabel;
+      fbPath.textContent = imgSrc;
+
+      const isFallback = Boolean(
+        sourceViewport && sourceViewport.classList.contains("is-fallback")
+      );
+      mediaWrap.classList.toggle("is-fallback", isFallback);
+
+      img.onerror = () => {
+        mediaWrap.classList.add("is-fallback");
+      };
+      img.onload = () => {
+        mediaWrap.classList.remove("is-fallback");
+      };
+      img.src = imgSrc;
+      img.alt = momen.keterangan_foto || momen.judul;
+
+      dateEl.textContent = momen.waktu || "";
+      titleEl.textContent = momen.judul || "";
+      captionEl.textContent = momen.keterangan_foto || "";
+
+      document.body.classList.add("dialog-open");
+      if (!photoDialog.open) {
+        photoDialog.showModal();
+      }
+      requestAnimationFrame(() => {
+        photoDialog.classList.add("is-open");
+      });
+
+      if (hasGSAP && !state.reducedMotion) {
+        gsap.killTweensOf(card);
+        if (window.Flip && sourceViewport) {
+          try {
+            const fitVars = Flip.fit(card, sourceViewport, {
+              scale: true,
+              getVars: true
+            });
+            gsap.fromTo(
+              card,
+              {
+                x: fitVars.x || 0,
+                y: fitVars.y || 0,
+                scaleX: fitVars.scaleX || 0.4,
+                scaleY: fitVars.scaleY || 0.4,
+                opacity: 0.72
+              },
+              {
+                x: 0,
+                y: 0,
+                scaleX: 1,
+                scaleY: 1,
+                opacity: 1,
+                duration: 0.44,
+                ease: "power3.out",
+                clearProps: "transform"
+              }
+            );
+            return;
+          } catch (err) {
+            /* Lanjut ke transisi halus cadangan */
+          }
+        }
+        gsap.fromTo(
+          card,
+          { scale: 0.88, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 0.34, ease: "power2.out", clearProps: "transform" }
+        );
+      }
+    }
+
+    function closePhotoDialog() {
+      if (!photoDialog || !photoDialog.open) return;
+      const card = document.getElementById("dialog-card");
+      const sourceEl = state.activeSourceEl;
+
+      const finishClose = () => {
+        photoDialog.classList.remove("is-open");
+        if (photoDialog.open) photoDialog.close();
+        document.body.classList.remove("dialog-open");
+        if (hasGSAP) gsap.set(card, { clearProps: "transform,opacity" });
+        if (sourceEl && typeof sourceEl.focus === "function") {
+          const trigger = sourceEl.closest("button, [tabindex]");
+          if (trigger) trigger.focus({ preventScroll: true });
+        }
+        state.activeSourceEl = null;
+      };
+
+      if (hasGSAP && !state.reducedMotion) {
+        photoDialog.classList.remove("is-open");
+        gsap.killTweensOf(card);
+        if (window.Flip && sourceEl && document.body.contains(sourceEl)) {
+          try {
+            const fitVars = Flip.fit(card, sourceEl, {
+              scale: true,
+              getVars: true
+            });
+            gsap.to(card, {
+              x: fitVars.x || 0,
+              y: fitVars.y || 0,
+              scaleX: fitVars.scaleX || 0.35,
+              scaleY: fitVars.scaleY || 0.35,
+              opacity: 0,
+              duration: 0.3,
+              ease: "power2.in",
+              onComplete: finishClose
+            });
+            return;
+          } catch (err) {
+            /* Lanjut ke animasi tutup cadangan */
+          }
+        }
+        gsap.to(card, {
+          scale: 0.9,
+          opacity: 0,
+          duration: 0.24,
+          ease: "power2.in",
+          onComplete: finishClose
+        });
+      } else {
+        finishClose();
+      }
+    }
+
+    function bindDialogEvents() {
+      if (!photoDialog) return;
+      document.getElementById("dialog-close-btn").addEventListener("click", closePhotoDialog);
+      document.getElementById("dialog-card").addEventListener("click", closePhotoDialog);
+      document.getElementById("dialog-backdrop-area").addEventListener("click", (ev) => {
+        if (ev.target.id === "dialog-backdrop-area") closePhotoDialog();
+      });
+      photoDialog.addEventListener("cancel", (ev) => {
+        ev.preventDefault();
+        closePhotoDialog();
+      });
+    }
+
+    /* =====================================================================
+       PEMBERSIHAN SPLITTEXT, BENANG SVG DINAMIS & SCROLLTRIGGER
+       ===================================================================== */
+    function cleanupSplits() {
+      state.splitInstances.forEach((sp) => {
+        if (sp && typeof sp.revert === "function") {
+          try {
+            sp.revert();
+          } catch (err) {}
+        }
+      });
+      state.splitInstances = [];
+    }
+
+    function killThreadAnimations() {
+      state.threadTriggers.forEach((st) => {
+        if (st && typeof st.kill === "function") st.kill();
+      });
+      state.threadTriggers = [];
+
+      state.threadTweens.forEach((tw) => {
+        if (tw && typeof tw.kill === "function") tw.kill();
+      });
+      state.threadTweens = [];
+
+      if (state.beadPulseTween) {
+        state.beadPulseTween.kill();
+        state.beadPulseTween = null;
+      }
+    }
+
+    function getCenterRelativeTo(el, containerRect) {
+      const rect = el.getBoundingClientRect();
+      return {
+        x: rect.left - containerRect.left + rect.width / 2,
+        y: rect.top - containerRect.top + rect.height / 2
+      };
+    }
+
+    function buildSmoothThreadD(points) {
+      if (points.length < 2) return "";
+      let d = "M " + points[0].x.toFixed(1) + " " + points[0].y.toFixed(1);
+      const mobile = isMobileViewport();
+
+      for (let i = 0; i < points.length - 1; i++) {
+        const p1 = points[i];
+        const p2 = points[i + 1];
+        const dy = p2.y - p1.y;
+        const sway = mobile ? (i % 2 === 0 ? 5 : -5) : (i % 2 === 0 ? 18 : -18);
+        const cp1x = p1.x + sway;
+        const cp1y = p1.y + dy * 0.36;
+        const cp2x = p2.x - sway;
+        const cp2y = p2.y - dy * 0.36;
+        d +=
+          " C " +
+          cp1x.toFixed(1) + " " + cp1y.toFixed(1) + ", " +
+          cp2x.toFixed(1) + " " + cp2y.toFixed(1) + ", " +
+          p2.x.toFixed(1) + " " + p2.y.toFixed(1);
+      }
+      return d;
+    }
+
+    function buildThreadPath(force) {
+      if (!state.gateOpened) return;
+      const flow = document.getElementById("story-flow");
+      const svg = document.getElementById("thread-svg");
+      const guidePath = document.getElementById("thread-guide-path");
+      const glowPath = document.getElementById("thread-soft-glow");
+      const activePath = document.getElementById("thread-active-path");
+      const bead = document.getElementById("thread-heart-bead");
+      const beadInner = document.getElementById("thread-heart-bead-inner");
+
+      if (!flow || !svg || !guidePath || !glowPath || !activePath) return;
+
+      const flowRect = flow.getBoundingClientRect();
+      if (flowRect.width < 10 || flowRect.height < 10) return;
+
+      const nodes = [
+        document.getElementById("thread-start-node"),
+        ...document.querySelectorAll("#timeline-list .moment-node"),
+        document.getElementById("collage-entry-node"),
+        document.getElementById("thread-end-node")
+      ].filter(Boolean);
+
+      if (nodes.length < 2) return;
+
+      const points = nodes.map((node) => getCenterRelativeTo(node, flowRect));
+      const w = Math.round(flowRect.width);
+      const h = Math.round(flowRect.height);
+      const signature =
+        w + "x" + h + "|" + points.map((p) => p.x.toFixed(0) + "," + p.y.toFixed(0)).join(";");
+
+      if (!force && signature === state.lastThreadSignature) return;
+      state.lastThreadSignature = signature;
+
+      svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+      svg.setAttribute("width", String(w));
+      svg.setAttribute("height", String(h));
+
+      const pathD = buildSmoothThreadD(points);
+      guidePath.setAttribute("d", pathD);
+      glowPath.setAttribute("d", pathD);
+      activePath.setAttribute("d", pathD);
+
+      killThreadAnimations();
+
+      if (!hasGSAP || state.reducedMotion) {
+        if (window.DrawSVGPlugin) {
+          gsap.set([activePath, glowPath], { drawSVG: "0% 100%" });
+        }
+        if (bead) {
+          gsap.set(bead, { x: points[points.length - 1].x, y: points[points.length - 1].y });
+        }
+        return;
+      }
+
+      if (window.DrawSVGPlugin) {
+        gsap.set([activePath, glowPath], { drawSVG: "0% 0%" });
+      }
+      if (bead) {
+        gsap.set(bead, { x: 0, y: 0, clearProps: "transform" });
+        gsap.set(bead, {
+          x: points[0].x,
+          y: points[0].y,
+          xPercent: 0,
+          yPercent: 0
+        });
+      }
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: "#thread-start-node",
+          start: "center 62%",
+          endTrigger: "#thread-end-node",
+          end: "center 58%",
+          scrub: 0.55,
+          invalidateOnRefresh: true
+        }
+      });
+
+      if (window.DrawSVGPlugin) {
+        tl.to(activePath, { drawSVG: "0% 100%", ease: "none", duration: 1 }, 0);
+        tl.to(glowPath, { drawSVG: "0% 100%", ease: "none", duration: 1 }, 0);
+      }
+
+      if (window.MotionPathPlugin && bead) {
+        tl.to(
+          bead,
+          {
+            motionPath: {
+              path: activePath,
+              align: activePath,
+              alignOrigin: [0.5, 0.5],
+              autoRotate: false
+            },
+            ease: "none",
+            duration: 1
+          },
+          0
+        );
+      }
+
+      state.threadTweens.push(tl);
+      if (tl.scrollTrigger) state.threadTriggers.push(tl.scrollTrigger);
+
+      if (beadInner) {
+        state.beadPulseTween = gsap.to(beadInner, {
+          scale: 1.24,
+          duration: 1.05,
+          repeat: -1,
+          yoyo: true,
+          ease: "sine.inOut"
+        });
+      }
+
+      if (window.ScrollTrigger) ScrollTrigger.refresh();
+    }
+
+    function scheduleThreadRebuild(force) {
+      if (!state.gateOpened) return;
+      if (force) {
+        if (state.rebuildTimer) clearTimeout(state.rebuildTimer);
+        state.rebuildTimer = setTimeout(() => {
+          buildThreadPath(true);
+        }, 60);
+        return;
+      }
+      if (state.rebuildRaf) cancelAnimationFrame(state.rebuildRaf);
+      state.rebuildRaf = requestAnimationFrame(() => {
+        buildThreadPath(false);
+      });
+    }
+
+    /* =====================================================================
+       ANIMASI HERO, LANGIT, GARIS WAKTU (5 BINGKAI), KOLASE & PERTANYAAN
+       ===================================================================== */
+    function animateHeroTitle() {
+      if (state.heroTitleDone) return;
+      state.heroTitleDone = true;
+
+      const eyebrow = document.getElementById("hero-eyebrow");
+      const titleEl = document.getElementById("hero-title");
+      const subtitle = document.getElementById("hero-subtitle");
+      const invite = document.getElementById("scroll-invitation");
+
+      if (!hasGSAP || state.reducedMotion) {
+        return;
+      }
+
+      const tl = gsap.timeline({ delay: 0.08 });
+      tl.from(eyebrow, { opacity: 0, y: 14, duration: 0.5, ease: "power2.out" });
+
+      if (window.SplitText) {
+        try {
+          const sp = SplitText.create(titleEl, {
+            type: "words",
+            mask: "words"
+          });
+          state.splitInstances.push(sp);
+          tl.from(
+            sp.words,
+            {
+              yPercent: 115,
+              opacity: 0,
+              duration: 0.72,
+              stagger: 0.07,
+              ease: "power3.out"
+            },
+            "-=0.2"
+          );
+        } catch (err) {
+          tl.from(titleEl, { opacity: 0, y: 24, duration: 0.65, ease: "power3.out" }, "-=0.2");
+        }
+      } else {
+        tl.from(titleEl, { opacity: 0, y: 24, duration: 0.65, ease: "power3.out" }, "-=0.2");
+      }
+
+      tl.from(subtitle, { opacity: 0, y: 18, duration: 0.6, ease: "power2.out" }, "-=0.35")
+        .from(invite, { opacity: 0, y: 16, duration: 0.55, ease: "power2.out" }, "-=0.3");
+    }
+
+    function setupSkyTransitions() {
+      state.skyTriggers.forEach((t) => t.kill());
+      state.skyTriggers = [];
+      if (!hasGSAP || !window.ScrollTrigger) return;
+
+      const rootEl = document.documentElement;
+      const themes = {
+        pagi: {
+          "--bg-color": "#DCE8F5",
+          "--ink-color": "#1C2340",
+          "--ink-soft": "rgba(28, 35, 64, 0.78)",
+          "--surface-tint": "rgba(255, 255, 255, 0.56)",
+          "--border-soft": "rgba(28, 35, 64, 0.14)",
+          "--sprocket-color": "#DCE8F5"
+        },
+        senja: {
+          "--bg-color": "#F6D5DC",
+          "--ink-color": "#1C2340",
+          "--ink-soft": "rgba(28, 35, 64, 0.8)",
+          "--surface-tint": "rgba(255, 255, 255, 0.58)",
+          "--border-soft": "rgba(28, 35, 64, 0.16)",
+          "--sprocket-color": "#F6D5DC"
+        },
+        petang: {
+          "--bg-color": "#3B2F63",
+          "--ink-color": "#F8F5FF",
+          "--ink-soft": "rgba(248, 245, 255, 0.84)",
+          "--surface-tint": "rgba(255, 255, 255, 0.14)",
+          "--border-soft": "rgba(248, 245, 255, 0.24)",
+          "--sprocket-color": "#3B2F63"
+        },
+        malam: {
+          "--bg-color": "#141A35",
+          "--ink-color": "#F8F5FF",
+          "--ink-soft": "rgba(248, 245, 255, 0.86)",
+          "--surface-tint": "rgba(255, 255, 255, 0.1)",
+          "--border-soft": "rgba(248, 245, 255, 0.2)",
+          "--sprocket-color": "#141A35"
+        }
+      };
+
+      const items = Array.from(document.querySelectorAll("#timeline-list .timeline-item"));
+      const total = items.length;
+      const firstSenja = items.find((_, i) => Math.min(2, Math.floor((i * 3) / Math.max(1, total))) === 1);
+      const firstPetang = items.find((_, i) => Math.min(2, Math.floor((i * 3) / Math.max(1, total))) === 2);
+
+      const addSkyStep = (triggerEl, fromTheme, toTheme, startPos, endPos) => {
+        if (!triggerEl) return;
+        const tw = gsap.fromTo(
+          rootEl,
+          { ...fromTheme },
+          {
+            ...toTheme,
+            immediateRender: false,
+            ease: "none",
+            scrollTrigger: {
+              trigger: triggerEl,
+              start: startPos,
+              end: endPos,
+              scrub: true,
+              invalidateOnRefresh: true
+            }
+          }
+        );
+        if (tw.scrollTrigger) state.skyTriggers.push(tw.scrollTrigger);
+      };
+
+      if (firstSenja) {
+        addSkyStep(firstSenja, themes.pagi, themes.senja, "top 88%", "top 28%");
+      }
+      if (firstPetang) {
+        addSkyStep(
+          firstPetang,
+          firstSenja ? themes.senja : themes.pagi,
+          themes.petang,
+          "top 88%",
+          "top 28%"
+        );
+      }
+      addSkyStep(
+        document.getElementById("question-section"),
+        firstPetang ? themes.petang : firstSenja ? themes.senja : themes.pagi,
+        themes.malam,
+        "top 95%",
+        "top 35%"
+      );
+    }
+
+    function setupMomentAnimations() {
+      state.momentTriggers.forEach((t) => t.kill());
+      state.momentTriggers = [];
+      if (!hasGSAP || !window.ScrollTrigger || state.reducedMotion) return;
+
+      if (state.mm) state.mm.revert();
+      state.mm = gsap.matchMedia();
+
+      state.mm.add(
+        {
+          isDesktop: "(min-width: 861px)",
+          isMobile: "(max-width: 860px)"
+        },
+        (ctx) => {
+          const isDesktop = Boolean(ctx.conditions.isDesktop);
+          const items = document.querySelectorAll("#timeline-list .timeline-item");
+
+          items.forEach((item) => {
+            const frameType = item.dataset.frame || "polaroid";
+            const isLeft = item.classList.contains("side-left");
+            const nodePulse = item.querySelector(".node-pulse");
+            const nodeDot = item.querySelector(".node-dot");
+            const dateBadge = item.querySelector(".moment-date-badge");
+            const titleEl = item.querySelector(".moment-title");
+            const storyEl = item.querySelector(".moment-story");
+            const parallaxEls = item.querySelectorAll(".parallax-media");
+
+            const tl = gsap.timeline({
+              scrollTrigger: {
+                trigger: item,
+                start: "top 82%",
+                once: true
+              }
+            });
+            if (tl.scrollTrigger) state.momentTriggers.push(tl.scrollTrigger);
+
+            /* Simpul di benang berdenyut */
+            if (nodePulse && nodeDot) {
+              tl.fromTo(
+                nodeDot,
+                { scale: 0.7 },
+                { scale: 1, duration: 0.42, ease: "back.out(2.2)" },
+                0
+              ).fromTo(
+                nodePulse,
+                { scale: 0.65, opacity: 0.9 },
+                { scale: 2.05, opacity: 0, duration: 0.85, ease: "power2.out" },
+                0
+              );
+            }
+
+            /* Cara masuk unik untuk tiap bingkai */
+            if (frameType === "polaroid" || frameType === "polaroid_lembut" || frameType === "polaroid_besar") {
+              const wrap = item.querySelector(".frame-polaroid-wrap");
+              const tape = item.querySelector(".polaroid-tape");
+              if (wrap) {
+                tl.from(
+                  wrap,
+                  {
+                    y: frameType === "polaroid_lembut" ? -38 : -52,
+                    rotation: isLeft ? (frameType === "polaroid_lembut" ? -3.5 : -6) : (frameType === "polaroid_lembut" ? 3.5 : 6),
+                    scale: frameType === "polaroid_besar" ? 0.94 : 1,
+                    opacity: 0,
+                    duration: frameType === "polaroid_lembut" ? 0.88 : 0.78,
+                    ease: frameType === "polaroid_lembut" ? "power3.out" : "back.out(1.6)"
+                  },
+                  0.04
+                );
+              }
+              if (tape) {
+                tl.from(
+                  tape,
+                  { scaleX: 0.4, opacity: 0, duration: 0.36, ease: "power2.out" },
+                  0.52
+                );
+              }
+            } else if (frameType === "merdeka_trio") {
+              const wrap = item.querySelector(".frame-merdeka-wrap");
+              const bar = item.querySelector(".merdeka-accent-bar");
+              const cards = item.querySelectorAll(".merdeka-photo-card");
+              if (wrap) {
+                tl.from(wrap, { y: 28, opacity: 0, duration: 0.65, ease: "power3.out" }, 0.04);
+              }
+              if (bar) {
+                tl.from(bar, { scaleX: 0, duration: 0.7, ease: "power2.out" }, 0.22);
+              }
+              if (cards.length) {
+                tl.from(
+                  cards,
+                  { y: 22, scale: 0.92, opacity: 0, duration: 0.56, stagger: 0.1, ease: "back.out(1.25)" },
+                  0.2
+                );
+              }
+            } else if (frameType === "portrait_trio") {
+              const cards = item.querySelectorAll(".portrait-trio-card");
+              const capBox = item.querySelector(".portrait-trio-caption-box");
+              if (cards.length) {
+                tl.from(
+                  cards,
+                  { y: 42, scale: 0.88, opacity: 0, duration: 0.7, stagger: 0.11, ease: "back.out(1.3)" },
+                  0.06
+                );
+              }
+              if (capBox) {
+                tl.from(capBox, { y: 12, opacity: 0, duration: 0.48, ease: "power2.out" }, 0.44);
+              }
+            } else if (frameType === "kolase_dokumenter") {
+              const wrap = item.querySelector(".frame-doc-wrap");
+              const tiles = item.querySelectorAll(".doc-tile");
+              if (wrap) {
+                tl.from(wrap, { y: 26, opacity: 0, duration: 0.64, ease: "power3.out" }, 0.04);
+              }
+              if (tiles.length) {
+                tl.from(
+                  tiles,
+                  { y: 20, scale: 0.94, opacity: 0, duration: 0.52, stagger: 0.085, ease: "power2.out" },
+                  0.18
+                );
+              }
+            } else if (frameType === "film") {
+              const wrap = item.querySelector(".frame-film-wrap");
+              const slideDist = isDesktop ? 56 : 26;
+              if (wrap) {
+                tl.from(
+                  wrap,
+                  {
+                    x: isLeft ? -slideDist : slideDist,
+                    opacity: 0,
+                    duration: 0.74,
+                    ease: "power3.out"
+                  },
+                  0.04
+                );
+              }
+            } else if (frameType === "jendela") {
+              const wrap = item.querySelector(".frame-jendela-wrap");
+              const innerImg = item.querySelector(".moment-img");
+              if (wrap) {
+                tl.fromTo(
+                  wrap,
+                  { clipPath: "inset(100% 0% 0% 0% round 999px 999px 10px 10px)", opacity: 0.45 },
+                  {
+                    clipPath: "inset(0% 0% 0% 0% round 999px 999px 10px 10px)",
+                    opacity: 1,
+                    duration: 0.88,
+                    ease: "power3.out",
+                    clearProps: "clipPath"
+                  },
+                  0.04
+                );
+              }
+              if (innerImg) {
+                tl.from(innerImg, { scale: 1.14, duration: 0.95, ease: "power2.out" }, 0.08);
+              }
+            } else if (frameType === "perangko") {
+              const wrap = item.querySelector(".frame-perangko-wrap");
+              const stamp = item.querySelector(".perangko-postmark");
+              if (wrap) {
+                tl.from(
+                  wrap,
+                  {
+                    scale: 1.42,
+                    rotation: -7,
+                    opacity: 0,
+                    duration: 0.62,
+                    ease: "back.out(1.35)"
+                  },
+                  0.04
+                );
+              }
+              if (stamp) {
+                tl.from(
+                  stamp,
+                  { scale: 1.55, opacity: 0, duration: 0.42, ease: "power3.out" },
+                  0.38
+                );
+              }
+            } else if (frameType === "oval") {
+              const wrap = item.querySelector(".frame-oval-wrap");
+              const goldPath = item.querySelector(".oval-gold-path");
+              if (wrap) {
+                tl.from(
+                  wrap,
+                  { scale: 0.62, opacity: 0, duration: 0.78, ease: "back.out(1.3)" },
+                  0.04
+                );
+              }
+              if (goldPath && window.DrawSVGPlugin) {
+                tl.fromTo(
+                  goldPath,
+                  { drawSVG: "0% 0%" },
+                  { drawSVG: "0% 100%", duration: 1.1, ease: "power2.inOut" },
+                  0.16
+                );
+              }
+            }
+
+            /* Tanggal diacak lalu terbaca (ScrambleTextPlugin) */
+            if (dateBadge) {
+              const finalDate = dateBadge.dataset.finalDate || dateBadge.textContent;
+              if (window.ScrambleTextPlugin && finalDate) {
+                tl.to(
+                  dateBadge,
+                  {
+                    duration: 0.75,
+                    scrambleText: {
+                      text: finalDate,
+                      chars: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+                      speed: 0.45
+                    }
+                  },
+                  0.1
+                );
+              } else {
+                tl.from(dateBadge, { opacity: 0, y: 10, duration: 0.45 }, 0.1);
+              }
+            }
+
+            /* Judul per kata, cerita per baris (SplitText) */
+            if (titleEl && window.SplitText) {
+              try {
+                const spTitle = SplitText.create(titleEl, { type: "words", mask: "words" });
+                state.splitInstances.push(spTitle);
+                tl.from(
+                  spTitle.words,
+                  {
+                    yPercent: 112,
+                    opacity: 0,
+                    duration: 0.58,
+                    stagger: 0.045,
+                    ease: "power3.out"
+                  },
+                  0.18
+                );
+              } catch (err) {
+                tl.from(titleEl, { opacity: 0, y: 16, duration: 0.5 }, 0.18);
+              }
+            } else if (titleEl) {
+              tl.from(titleEl, { opacity: 0, y: 16, duration: 0.5 }, 0.18);
+            }
+
+            if (storyEl && window.SplitText) {
+              try {
+                const spStory = SplitText.create(storyEl, { type: "lines", mask: "lines" });
+                state.splitInstances.push(spStory);
+                tl.from(
+                  spStory.lines,
+                  {
+                    yPercent: 108,
+                    opacity: 0,
+                    duration: 0.58,
+                    stagger: 0.075,
+                    ease: "power2.out"
+                  },
+                  0.32
+                );
+              } catch (err) {
+                tl.from(storyEl, { opacity: 0, y: 14, duration: 0.5 }, 0.32);
+              }
+            } else if (storyEl) {
+              tl.from(storyEl, { opacity: 0, y: 14, duration: 0.5 }, 0.32);
+            }
+
+            /* Parallax halus foto di dalam bingkai (termasuk bingkai multi-foto) */
+            if (parallaxEls.length) {
+              parallaxEls.forEach((pEl) => {
+                const pTw = gsap.fromTo(
+                  pEl,
+                  { yPercent: -8 },
+                  {
+                    yPercent: 8,
+                    ease: "none",
+                    scrollTrigger: {
+                      trigger: item,
+                      start: "top bottom",
+                      end: "bottom top",
+                      scrub: true
+                    }
+                  }
+                );
+                if (pTw.scrollTrigger) state.momentTriggers.push(pTw.scrollTrigger);
+              });
+            }
+          });
+        }
+      );
+    }
+
+    function setupCollageInteractions() {
+      const stage = document.getElementById("collage-stage");
+      const cards = Array.from(stage.querySelectorAll(".collage-card"));
+      if (!cards.length) return;
+
+      state.collageDraggables.forEach((d) => d.kill());
+      state.collageDraggables = [];
+      computeCollageLayout();
+
+      if (!hasGSAP || state.reducedMotion) {
+        state.collageRevealed = true;
+        return;
+      }
+
+      /* Animasi masuk: foto terbang dari posisi acak lalu tersusun (stagger) */
+      cards.forEach((card, i) => {
+        const pos = state.collagePositions[i];
+        if (!pos) return;
+        gsap.set(card, {
+          left: pos.x,
+          top: pos.y,
+          x: gsap.utils.random(-140, 140),
+          y: gsap.utils.random(-110, 120),
+          rotation: gsap.utils.random(-26, 26),
+          scale: 0.72,
+          opacity: 0
+        });
+      });
+
+      const revealTw = gsap.to(cards, {
+        x: 0,
+        y: 0,
+        scale: 1,
+        opacity: 1,
+        rotation: (i) => (state.collagePositions[i] ? state.collagePositions[i].rot : 0),
+        duration: 0.85,
+        stagger: 0.09,
+        ease: "back.out(1.25)",
+        scrollTrigger: {
+          trigger: "#collage-section",
+          start: "top 78%",
+          once: true
+        },
+        onComplete: () => {
+          state.collageRevealed = true;
+        }
+      });
+      if (revealTw.scrollTrigger) state.momentTriggers.push(revealTw.scrollTrigger);
+
+      /* Draggable + InertiaPlugin tanpa mengunci scroll sentuh vertikal */
+      if (window.Draggable) {
+        cards.forEach((card, i) => {
+          const momen = CERITA.momen[i];
+          const vp = card.querySelector(".photo-viewport");
+          const created = Draggable.create(card, {
+            type: "x,y",
+            bounds: stage,
+            inertia: Boolean(window.InertiaPlugin),
+            allowNativeTouchScrolling: true,
+            dragClickables: false,
+            minimumMovement: 8,
+            zIndexBoost: false,
+            onPress() {
+              state.collageTopZ += 1;
+              card.style.zIndex = String(state.collageTopZ);
+            },
+            onClick() {
+              if (momen) openPhotoDialog(momen, i, vp);
+            }
+          });
+          state.collageDraggables.push(...created);
+        });
+      }
+    }
+
+    function setupQuestionAnimation() {
+      if (state.questionTrigger) {
+        state.questionTrigger.kill();
+        state.questionTrigger = null;
+      }
+
+      const endNode = document.getElementById("thread-end-node");
+      const card = document.getElementById("question-card");
+      const intro = document.getElementById("question-intro");
+      const qText = document.getElementById("question-text");
+      const divider = document.getElementById("question-card-divider");
+      const btns = document.getElementById("question-buttons");
+      if (!card || !qText || !btns) return;
+
+      if (!hasGSAP || state.reducedMotion || state.questionDone) {
+        if (hasGSAP) {
+          gsap.set([endNode, card, intro, qText, divider, btns], { clearProps: "opacity,transform" });
+        }
+        return;
+      }
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: "#question-section",
+          start: "top 70%",
+          once: true,
+          onEnter: () => {
+            state.questionDone = true;
+          }
+        }
+      });
+      state.questionTrigger = tl.scrollTrigger || null;
+
+      tl.from(card, { y: 28, scale: 0.96, opacity: 0, duration: 0.7, ease: "power3.out" })
+        .from(endNode, { scale: 0.65, opacity: 0, duration: 0.48, ease: "back.out(2)" }, "-=0.45")
+        .from(intro, { opacity: 0, y: 14, duration: 0.58, ease: "power2.out" }, "-=0.25");
+
+      if (window.SplitText) {
+        try {
+          const spQ = SplitText.create(qText, { type: "words" });
+          state.splitInstances.push(spQ);
+          tl.from(
+            spQ.words,
+            {
+              opacity: 0,
+              y: 16,
+              duration: 0.46,
+              stagger: 0.08,
+              ease: "power2.out"
+            },
+            "+=0.06"
+          );
+        } catch (err) {
+          tl.from(qText, { opacity: 0, y: 16, duration: 0.55 }, "+=0.06");
+        }
+      } else {
+        tl.from(qText, { opacity: 0, y: 16, duration: 0.55 }, "+=0.06");
+      }
+
+      if (divider) {
+        tl.from(divider, { scaleX: 0.3, opacity: 0, duration: 0.45, ease: "power2.out" }, "-=0.12");
+      }
+
+      /* Kedua tombol muncul bersama dan DIAM di tempatnya */
+      tl.from(btns, { opacity: 0, y: 14, duration: 0.5, ease: "power2.out" }, "-=0.1");
+    }
+
+    function initAfterGateOpen() {
+      animateHeroTitle();
+      setupSkyTransitions();
+      setupMomentAnimations();
+      setupCollageInteractions();
+      setupQuestionAnimation();
+      scheduleThreadRebuild(true);
+
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          scheduleThreadRebuild(true);
+          if (window.ScrollTrigger) ScrollTrigger.refresh();
+        });
+      }
+    }
+
+    /* =====================================================================
+       6A. EFEK JAWABAN "MAU" IN-PLACE (warna latar cerah, konfeti dimana-mana,
+       banyak hati naik dari bawah — tanpa halaman baru dan tanpa judul/pesan)
+       ===================================================================== */
+    function clearMoodTimers() {
+      if (state.ambientHeartTimer) {
+        clearInterval(state.ambientHeartTimer);
+        state.ambientHeartTimer = null;
+      }
+      if (state.ambientConfettiTimer) {
+        clearInterval(state.ambientConfettiTimer);
+        state.ambientConfettiTimer = null;
+      }
+      state.burstTimers.forEach((id) => clearTimeout(id));
+      state.burstTimers = [];
+    }
+
+    function clearInlineSkyVars() {
+      const rootStyle = document.documentElement.style;
+      [
+        "--bg-color",
+        "--ink-color",
+        "--ink-soft",
+        "--surface-tint",
+        "--border-soft",
+        "--sprocket-color"
+      ].forEach((prop) => rootStyle.removeProperty(prop));
+    }
+
+    function updateAnswerButtonsState(mode) {
+      const yesBtn = document.getElementById("btn-terima");
+      if (yesBtn) yesBtn.setAttribute("aria-pressed", mode === "accepted" ? "true" : "false");
+    }
+
+    function spawnConfettiWave(originX, originY, count, options) {
+      const container = document.getElementById("mood-particles-layer");
+      if (!container || !hasGSAP) return;
+      const cap = getParticleCap();
+      const allowed = Math.max(0, Math.min(count, cap - state.activeParticleCount));
+      if (allowed <= 0) return;
+
+      const opts = options || {};
+      const angleMin = opts.angleMin !== undefined ? opts.angleMin : -170;
+      const angleMax = opts.angleMax !== undefined ? opts.angleMax : -10;
+      const velMin = opts.velMin !== undefined ? opts.velMin : 240;
+      const velMax = opts.velMax !== undefined ? opts.velMax : 620;
+      const gravMin = opts.gravMin !== undefined ? opts.gravMin : 260;
+      const gravMax = opts.gravMax !== undefined ? opts.gravMax : 460;
+      const durMin = opts.durMin !== undefined ? opts.durMin : 2.1;
+      const durMax = opts.durMax !== undefined ? opts.durMax : 3.5;
+
+      const palette = ["#E5383B", "#FF5D73", "#FF8FAB", "#FFC857", "#FFE6A7", "#FFFFFF", "#FF6B8B"];
+
+      for (let i = 0; i < allowed; i++) {
+        const shapeRoll = i % 5;
+        const el = createEl("span", "particle-item");
+        const color = palette[i % palette.length];
+
+        if (shapeRoll === 0 || shapeRoll === 2) {
+          const size = Math.round(gsap.utils.random(12, 22));
+          if (shapeRoll === 0) {
+            el.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="' + color + '"><path d="M12 21s-7.5-4.7-9.6-9C.6 8.3 2.5 4.8 6.2 4.8c2.1 0 3.7 1.1 4.8 2.5 1.1-1.4 2.7-2.5 4.8-2.5 3.7 0 5.6 3.5 3.8 7.2-2.1 4.3-9.6 9-9.6 9z"/></svg>';
+          } else {
+            el.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="2.2"><path d="M12 20s-7-4.4-9-8.4C1.2 8.2 3 5 6.4 5c2 0 3.5 1.1 4.6 2.4h2C14.1 6.1 15.6 5 17.6 5 21 5 22.8 8.2 21 11.6c-2 4-9 8.4-9 8.4z"/></svg>';
+          }
+        } else if (shapeRoll === 3) {
+          const size = Math.round(gsap.utils.random(10, 17));
+          el.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="' + color + '"><path d="M12 2 L14.6 9.4 L22 12 L14.6 14.6 L12 22 L9.4 14.6 L2 12 L9.4 9.4 Z"/></svg>';
+        } else if (shapeRoll === 4) {
+          const w = gsap.utils.random(10, 18);
+          const h = gsap.utils.random(4, 6);
+          el.style.width = w + "px";
+          el.style.height = h + "px";
+          el.style.backgroundColor = color;
+          el.style.borderRadius = "999px";
+        } else {
+          const size = gsap.utils.random(7, 12);
+          el.style.width = size + "px";
+          el.style.height = (i % 2 === 0 ? size : size * 0.65) + "px";
+          el.style.backgroundColor = color;
+          el.style.borderRadius = i % 2 === 0 ? "50%" : "2px";
+        }
+
+        container.appendChild(el);
+        state.activeParticleCount += 1;
+
+        gsap.set(el, {
+          x: originX + gsap.utils.random(-22, 22),
+          y: originY + gsap.utils.random(-14, 14),
+          xPercent: -50,
+          yPercent: -50,
+          scale: gsap.utils.random(0.75, 1.2),
+          rotation: gsap.utils.random(0, 360)
+        });
+
+        const duration = gsap.utils.random(durMin, durMax);
+        const angle = gsap.utils.random(angleMin, angleMax);
+        const velocity = gsap.utils.random(velMin, velMax);
+
+        if (window.Physics2DPlugin) {
+          gsap.to(el, {
+            duration,
+            physics2D: {
+              velocity,
+              angle,
+              gravity: gsap.utils.random(gravMin, gravMax)
+            },
+            rotation: "+=" + gsap.utils.random(-440, 440),
+            opacity: 0,
+            ease: "power1.in",
+            onComplete: () => {
+              if (el.parentNode) el.remove();
+              state.activeParticleCount = Math.max(0, state.activeParticleCount - 1);
+            }
+          });
+        } else {
+          const rad = (angle * Math.PI) / 180;
+          gsap.to(el, {
+            duration,
+            x: "+=" + Math.cos(rad) * velocity * 0.72,
+            y: "+=" + (Math.sin(rad) * velocity * 0.55 + 320),
+            rotation: "+=" + gsap.utils.random(-360, 360),
+            opacity: 0,
+            ease: "power1.out",
+            onComplete: () => {
+              if (el.parentNode) el.remove();
+              state.activeParticleCount = Math.max(0, state.activeParticleCount - 1);
+            }
+          });
+        }
+      }
+    }
+
+    function spawnRisingHeart(batchDelay) {
+      const container = document.getElementById("mood-particles-layer");
+      if (!container || !hasGSAP || state.activeScene !== "accepted") return;
+      const cap = getParticleCap();
+      if (state.activeParticleCount >= cap) return;
+
+      const el = createEl("span", "particle-item");
+      const size = Math.round(gsap.utils.random(14, 30));
+      const colors = ["#E5383B", "#FF4D6D", "#FF5D73", "#FF8FAB", "#FFC857", "#FF6B8B"];
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      el.innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="' + color + '" opacity="0.9"><path d="M12 21s-7.5-4.7-9.6-9C.6 8.3 2.5 4.8 6.2 4.8c2.1 0 3.7 1.1 4.8 2.5 1.1-1.4 2.7-2.5 4.8-2.5 3.7 0 5.6 3.5 3.8 7.2-2.1 4.3-9.6 9-9.6 9z"/></svg>';
+
+      const startX = gsap.utils.random(10, Math.max(20, window.innerWidth - 10));
+      const startY = window.innerHeight + gsap.utils.random(14, 48);
+      container.appendChild(el);
+      state.activeParticleCount += 1;
+
+      gsap.set(el, {
+        x: startX,
+        y: startY,
+        xPercent: -50,
+        yPercent: -50,
+        scale: gsap.utils.random(0.7, 1.25),
+        rotation: gsap.utils.random(-24, 24),
+        opacity: 0.94
+      });
+
+      const tw = gsap.to(el, {
+        y: -70,
+        x: "+=" + gsap.utils.random(-84, 84),
+        rotation: "+=" + gsap.utils.random(-50, 50),
+        opacity: 0,
+        delay: batchDelay || 0,
+        duration: gsap.utils.random(4.0, 6.8),
+        ease: "sine.out",
+        onComplete: () => {
+          if (el.parentNode) el.remove();
+          state.activeParticleCount = Math.max(0, state.activeParticleCount - 1);
+        }
+      });
+      state.acceptedLoopTweens.push(tw);
+    }
+
+    function startAmbientRisingHearts() {
+      clearMoodTimers();
+      const mobile = isMobileViewport();
+
+      const initialHearts = mobile ? 22 : 42;
+      for (let i = 0; i < initialHearts; i++) {
+        spawnRisingHeart(gsap.utils.random(0, 1.6));
+      }
+
+      state.ambientHeartTimer = setInterval(() => {
+        if (state.activeScene !== "accepted") return;
+        const burst = mobile ? 2 : 3;
+        for (let b = 0; b < burst; b++) {
+          spawnRisingHeart(0);
+        }
+      }, mobile ? 280 : 190);
+
+      state.ambientConfettiTimer = setInterval(() => {
+        if (state.activeScene !== "accepted") return;
+        const rx = gsap.utils.random(40, Math.max(60, window.innerWidth - 40));
+        const ry = gsap.utils.random(40, Math.max(60, window.innerHeight * 0.72));
+        spawnConfettiWave(rx, ry, mobile ? 10 : 20, {
+          angleMin: -175,
+          angleMax: -5,
+          velMin: 180,
+          velMax: 420,
+          gravMin: 240,
+          gravMax: 390,
+          durMin: 2.0,
+          durMax: 3.1
+        });
+      }, mobile ? 1850 : 1350);
+    }
+
+    function triggerEverywhereConfetti() {
+      const mobile = isMobileViewport();
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+
+      spawnConfettiWave(w * 0.14, h * 0.88, mobile ? 18 : 42, {
+        angleMin: -82, angleMax: -28, velMin: 360, velMax: 720, gravMin: 300, gravMax: 460
+      });
+      spawnConfettiWave(w * 0.86, h * 0.88, mobile ? 18 : 42, {
+        angleMin: -152, angleMax: -98, velMin: 360, velMax: 720, gravMin: 300, gravMax: 460
+      });
+      spawnConfettiWave(w * 0.5, h * 0.42, mobile ? 20 : 48, {
+        angleMin: -180, angleMax: 0, velMin: 240, velMax: 640, gravMin: 260, gravMax: 440
+      });
+
+      state.burstTimers.push(setTimeout(() => {
+        if (state.activeScene !== "accepted") return;
+        spawnConfettiWave(w * 0.25, h * 0.22, mobile ? 14 : 34, {
+          angleMin: -40, angleMax: 120, velMin: 180, velMax: 460, gravMin: 260, gravMax: 420
+        });
+        spawnConfettiWave(w * 0.75, h * 0.22, mobile ? 14 : 34, {
+          angleMin: 60, angleMax: 220, velMin: 180, velMax: 460, gravMin: 260, gravMax: 420
+        });
+      }, 450));
+
+      state.burstTimers.push(setTimeout(() => {
+        if (state.activeScene !== "accepted") return;
+        spawnConfettiWave(w * 0.5, h * 0.55, mobile ? 16 : 40, {
+          angleMin: -175, angleMax: -5, velMin: 260, velMax: 660, gravMin: 260, gravMax: 440
+        });
+      }, 980));
+    }
+
+    function enterAcceptedScene() {
+      leaveAnswerScene(false);
+      state.activeScene = "accepted";
+
+      state.skyTriggers.forEach((t) => t.kill());
+      state.skyTriggers = [];
+      clearInlineSkyVars();
+
+      document.body.classList.remove("is-declined-mode", "is-declined-filter");
+      document.body.classList.add("is-accepted-mode");
+      updateAnswerButtonsState("accepted");
+
+      const bgAcc = document.getElementById("mood-bg-accepted");
+      const sunburst = document.getElementById("mood-sunburst");
+      const card = document.getElementById("question-card");
+      const endNode = document.getElementById("thread-end-node");
+
+      if (!hasGSAP || state.reducedMotion) {
+        bgAcc.style.opacity = "1";
+        sunburst.style.opacity = "0";
+        return;
+      }
+
+      gsap.to(bgAcc, { opacity: 1, duration: 0.75, ease: "power2.out" });
+      gsap.to(sunburst, { opacity: 0.56, duration: 1.0, ease: "sine.inOut" });
+      const sunLoop = gsap.to(sunburst, { rotation: 360, duration: 48, repeat: -1, ease: "none" });
+      state.acceptedLoopTweens.push(sunLoop);
+
+      if (card) {
+        gsap.fromTo(card, { scale: 1 }, { scale: 1.03, duration: 0.22, yoyo: true, repeat: 1, ease: "power2.out" });
+      }
+      if (endNode) {
+        gsap.fromTo(endNode, { scale: 1 }, { scale: 1.26, duration: 0.24, yoyo: true, repeat: 3, ease: "power2.out" });
+      }
+
+      triggerEverywhereConfetti();
+      startAmbientRisingHearts();
+    }
+
+    document.addEventListener("pointerdown", (ev) => {
+      if (state.activeScene !== "accepted" || state.reducedMotion) return;
+      if (ev.target.closest("button, a, dialog, #test-panel, #envelope-gate, .collage-card")) return;
+      spawnConfettiWave(ev.clientX, ev.clientY, isMobileViewport() ? 16 : 30, {
+        angleMin: -170, angleMax: -10, velMin: 180, velMax: 460, gravMin: 250, gravMax: 420
+      });
+      for (let i = 0; i < (isMobileViewport() ? 4 : 7); i++) {
+        spawnRisingHeart(i * 0.08);
+      }
+    });
+
+    /* =====================================================================
+       6B. EFEK JAWABAN "GA MAU" IN-PLACE (kebalikannya: tenang, biru kelabu,
+       foto lembut hitam putih, hujan tipis & kelopak turun — tanpa judul/pesan)
+       ===================================================================== */
+    function startCalmAtmosphere() {
+      const layer = document.getElementById("mood-rain-layer");
+      if (!layer || !hasGSAP) return;
+      layer.innerHTML = "";
+
+      const rainCount = isMobileViewport() ? 22 : 38;
+      for (let i = 0; i < rainCount; i++) {
+        const drop = createEl("span", "rain-drop");
+        const height = gsap.utils.random(30, 72);
+        drop.style.height = height + "px";
+        drop.style.left = gsap.utils.random(0, 100) + "%";
+        drop.style.top = "-80px";
+        layer.appendChild(drop);
+
+        const tw = gsap.to(drop, {
+          y: window.innerHeight + 170,
+          duration: gsap.utils.random(1.9, 3.2),
+          repeat: -1,
+          delay: gsap.utils.random(0, 2.6),
+          ease: "none"
+        });
+        state.declinedLoopTweens.push(tw);
+      }
+
+      const petalCount = isMobileViewport() ? 10 : 18;
+      for (let p = 0; p < petalCount; p++) {
+        const petal = createEl("span", "petal-soft");
+        petal.style.left = gsap.utils.random(0, 100) + "%";
+        petal.style.top = "-32px";
+        layer.appendChild(petal);
+
+        const tw = gsap.to(petal, {
+          y: window.innerHeight + 90,
+          x: "+=" + gsap.utils.random(-68, 68),
+          rotation: gsap.utils.random(80, 280),
+          opacity: 0,
+          duration: gsap.utils.random(7.5, 13.0),
+          repeat: -1,
+          delay: gsap.utils.random(0, 4.5),
+          ease: "sine.inOut"
+        });
+        state.declinedLoopTweens.push(tw);
+      }
+    }
+
+    function enterDeclinedScene() {
+      leaveAnswerScene(false);
+      state.activeScene = "declined";
+
+      state.skyTriggers.forEach((t) => t.kill());
+      state.skyTriggers = [];
+      clearInlineSkyVars();
+
+      document.body.classList.remove("is-accepted-mode");
+      document.body.classList.add("is-declined-mode", "is-declined-filter");
+      updateAnswerButtonsState("declined");
+
+      const bgDec = document.getElementById("mood-bg-declined");
+      const rainLayer = document.getElementById("mood-rain-layer");
+
+      if (!hasGSAP || state.reducedMotion) {
+        bgDec.style.opacity = "1";
+        rainLayer.style.opacity = "0";
+        return;
+      }
+
+      startCalmAtmosphere();
+      gsap.to(bgDec, { opacity: 1, duration: 1.2, ease: "sine.inOut" });
+      gsap.to(rainLayer, { opacity: 1, duration: 1.5, ease: "sine.inOut" });
+    }
+
+    function leaveAnswerScene(restoreSky) {
+      clearMoodTimers();
+
+      state.acceptedLoopTweens.forEach((tw) => {
+        if (tw && typeof tw.kill === "function") tw.kill();
+      });
+      state.acceptedLoopTweens = [];
+
+      state.declinedLoopTweens.forEach((tw) => {
+        if (tw && typeof tw.kill === "function") tw.kill();
+      });
+      state.declinedLoopTweens = [];
+
+      if (hasGSAP) {
+        gsap.killTweensOf("#mood-particles-layer *");
+        gsap.killTweensOf("#mood-rain-layer *");
+        gsap.killTweensOf([
+          "#mood-bg-accepted",
+          "#mood-sunburst",
+          "#mood-bg-declined",
+          "#mood-rain-layer",
+          "#question-card",
+          "#thread-end-node"
+        ]);
+        gsap.set(["#mood-bg-accepted", "#mood-sunburst", "#mood-bg-declined", "#mood-rain-layer"], { opacity: 0 });
+        gsap.set("#mood-sunburst", { rotation: 0 });
+        gsap.set(["#question-card", "#thread-end-node"], { clearProps: "scale" });
+      } else {
+        document.getElementById("mood-bg-accepted").style.opacity = "0";
+        document.getElementById("mood-sunburst").style.opacity = "0";
+        document.getElementById("mood-bg-declined").style.opacity = "0";
+        document.getElementById("mood-rain-layer").style.opacity = "0";
+      }
+
+      document.getElementById("mood-particles-layer").innerHTML = "";
+      document.getElementById("mood-rain-layer").innerHTML = "";
+      state.activeParticleCount = 0;
+
+      document.body.classList.remove("is-accepted-mode", "is-declined-mode", "is-declined-filter");
+      updateAnswerButtonsState(null);
+      state.activeScene = null;
+
+      if (restoreSky && state.gateOpened) {
+        setupSkyTransitions();
+      }
+    }
+
+    /* =====================================================================
+       PANEL PENGUJIAN TERSEMBUNYI (hanya aktif saat URL berakhiran #uji)
+       ===================================================================== */
+    function isTestHashActive() {
+      const hash = (window.location.hash || "").toLowerCase();
+      const href = (window.location.href || "").toLowerCase();
+      return hash === "#uji" || href.endsWith("#uji");
+    }
+
+    function syncTestPanel() {
+      const panel = document.getElementById("test-panel");
+      if (!panel) return;
+      const active = isTestHashActive();
+      panel.hidden = !active;
+      panel.classList.toggle("is-visible", active);
+    }
+
+    function ensureQuestionVisibleForTest() {
+      const qSection = document.getElementById("question-section");
+      if (!state.gateOpened) {
+        state.gateOpened = true;
+        state.floatTweens.forEach((tw) => tw.kill());
+        state.floatTweens = [];
+        document.getElementById("envelope-gate").classList.add("is-hidden");
+        const expRoot = document.getElementById("experience-root");
+        expRoot.classList.remove("is-masked");
+        document.body.classList.remove("gate-locked");
+        if (hasGSAP) gsap.set(expRoot, { clearProps: "clip-path,clipPath" });
+        initAfterGateOpen();
+      }
+      state.questionDone = true;
+      if (hasGSAP) {
+        gsap.set(["#thread-end-node", "#question-card", "#question-intro", "#question-text", "#question-card-divider", "#question-buttons"], { clearProps: "opacity,transform" });
+      }
+      if (qSection) qSection.scrollIntoView({ behavior: "auto", block: "center" });
+    }
+
+    function resetForTesting() {
+      leaveAnswerScene(false);
+
+      if (photoDialog && photoDialog.open) {
+        photoDialog.classList.remove("is-open");
+        photoDialog.close();
+        document.body.classList.remove("dialog-open");
+      }
+
+      killThreadAnimations();
+      cleanupSplits();
+      state.skyTriggers.forEach((t) => t.kill());
+      state.skyTriggers = [];
+      state.momentTriggers.forEach((t) => t.kill());
+      state.momentTriggers = [];
+      state.collageDraggables.forEach((d) => d.kill());
+      state.collageDraggables = [];
+      if (state.questionTrigger) {
+        state.questionTrigger.kill();
+        state.questionTrigger = null;
+      }
+      if (state.mm) {
+        state.mm.revert();
+        state.mm = null;
+      }
+
+      state.gateOpened = false;
+      state.heroTitleDone = false;
+      state.questionDone = false;
+      state.collageRevealed = false;
+      state.lastThreadSignature = "";
+
+      const rootStyle = document.documentElement.style;
+      rootStyle.setProperty("--bg-color", "#DCE8F5");
+      rootStyle.setProperty("--ink-color", "#1C2340");
+      rootStyle.setProperty("--ink-soft", "rgba(28, 35, 64, 0.78)");
+      rootStyle.setProperty("--surface-tint", "rgba(255, 255, 255, 0.56)");
+      rootStyle.setProperty("--border-soft", "rgba(28, 35, 64, 0.14)");
+      rootStyle.setProperty("--sprocket-color", "#DCE8F5");
+
+      const gate = document.getElementById("envelope-gate");
+      const expRoot = document.getElementById("experience-root");
+      const floatEl = document.getElementById("envelope-float");
+      const shadowEl = document.getElementById("envelope-shadow");
+      const flap = document.getElementById("envelope-flap");
+      const letter = document.getElementById("envelope-letter");
+      const seal = document.getElementById("wax-seal-btn");
+      const openBtn = document.getElementById("open-envelope-btn");
+      const addrFront = document.querySelector(".envelope-address-front");
+      const caption = document.getElementById("gate-to-caption");
+
+      openBtn.disabled = false;
+      seal.disabled = false;
+      flap.style.zIndex = "5";
+
+      if (hasGSAP) {
+        gsap.set([gate, floatEl, shadowEl, flap, letter, seal, openBtn, addrFront, caption], { clearProps: "all" });
+        gsap.set(expRoot, { clearProps: "clip-path,clipPath" });
+      }
+      gate.classList.remove("is-hidden");
+      expRoot.classList.add("is-masked");
+      document.body.classList.add("gate-locked");
+      window.scrollTo(0, 0);
+
+      startEnvelopeFloat();
+    }
+
+    function bindTestPanelControls() {
+      const panel = document.getElementById("test-panel");
+      const toggleBtn = document.getElementById("test-toggle-btn");
+      if (!panel || !toggleBtn) return;
+
+      toggleBtn.addEventListener("click", () => {
+        const collapsed = panel.classList.toggle("is-collapsed");
+        toggleBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+      });
+
+      document.getElementById("test-btn-accepted").addEventListener("click", () => {
+        ensureQuestionVisibleForTest();
+        enterAcceptedScene();
+      });
+      document.getElementById("test-btn-declined").addEventListener("click", () => {
+        ensureQuestionVisibleForTest();
+        enterDeclinedScene();
+      });
+      document.getElementById("test-btn-reset").addEventListener("click", () => {
+        resetForTesting();
+      });
+
+      window.addEventListener("hashchange", syncTestPanel);
+      syncTestPanel();
+    }
+
+    document.getElementById("btn-terima").addEventListener("click", enterAcceptedScene);
+
+    /* =====================================================================
+       PEMANTAUAN RESIZE, ORIENTATION, VISUAL VIEWPORT & LOAD
+       ===================================================================== */
+    let lastWidth = window.innerWidth;
+    function handleViewportResize() {
+      const widthChanged = Math.abs(window.innerWidth - lastWidth) > 2;
+      lastWidth = window.innerWidth;
+      if (!state.gateOpened) return;
+
+      if (widthChanged) {
+        renderStarfield();
+        computeCollageLayout();
+        if (hasGSAP && !state.reducedMotion && state.collageRevealed) {
+          const cards = document.querySelectorAll(".collage-card");
+          cards.forEach((card, i) => {
+            const pos = state.collagePositions[i];
+            if (pos) {
+              gsap.set(card, { left: pos.x, top: pos.y, x: 0, y: 0, rotation: pos.rot });
+            }
+          });
+          if (state.collageDraggables.length) {
+            state.collageDraggables.forEach((d) => d.update(true));
+          }
+        }
+      }
+      scheduleThreadRebuild(true);
+    }
+
+    window.addEventListener("resize", handleViewportResize, { passive: true });
+    window.addEventListener("orientationchange", () => {
+      setTimeout(handleViewportResize, 240);
+    }, { passive: true });
+    window.addEventListener("load", () => {
+      scheduleThreadRebuild(true);
+    }, { passive: true });
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", () => {
+        if (state.gateOpened) scheduleThreadRebuild(false);
+      }, { passive: true });
+    }
+
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(() => {
+        if (state.gateOpened) scheduleThreadRebuild(false);
+      });
+      ["story-flow", "hero", "timeline-list", "collage-stage", "question-section"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) ro.observe(el);
+      });
+    }
+
+    /* =====================================================================
+       BOOT UTAMA
+       ===================================================================== */
+    document.addEventListener("DOMContentLoaded", () => {
+      renderIdentitas();
+      renderTimeline();
+      renderCollage();
+      renderQuestion();
+      renderStarfield();
+      setupAudioControls();
+      bindDialogEvents();
+      setupEnvelopeGate();
+      bindTestPanelControls();
+    });
+  </script>
+</body>
+</html>
